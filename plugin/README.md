@@ -6,6 +6,11 @@ DSH 插件（bundle）：检查并执行 dsh 更新。发布到 npm 的包名是
 - 升级引擎复用仓库根的 `Update-Dsh.ps1`（备份 / 兼容性校验 / 回滚都由它负责）；发布到 npm 时由 `prepack` 把它复制进包内 `scripts/Update-Dsh.ps1`。
 - 详细说明见 [docs/DETAIL.md](docs/DETAIL.md)。
 
+> **用法注意（新会话）**：在**全新会话的第一句**就发 `/update` 时，命令会正常执行，但结果卡片不显示。
+> 这是 DSH 客户端（0.2.2 及更早）把"只有命令节点、没有普通消息"的会话判成空白态导致的，
+> 与本插件无关（讨论 #6286 / #10266 / #4066）。**先随便发一句普通消息，再执行 `/update`** 就能看到输出。
+> `/update apply` 不受影响：排队、退出、重启照常进行，只是确认文字不可见。
+
 ## 安装
 
 从 npm 安装（包内自带更新引擎副本，不需要本仓库）：
@@ -15,7 +20,7 @@ dsh plugin --profile web add dsh-update-plugin
 ```
 
 换 profile 改 `--profile`；锁版本用 `dsh-update-plugin@0.1.1`；卸载用
-`dsh plugin --profile web remove dsh-update-plugin`。装好后在输入框输入 `/update` 验证。
+`dsh plugin --profile web remove dsh-update-plugin`。装好后在输入框输入 `/update` 验证（**在新会话里请先发一句话**，见上面的用法注意）。
 
 ## 模块
 
