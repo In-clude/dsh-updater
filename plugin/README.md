@@ -3,7 +3,7 @@
 DSH 插件（bundle）：检查并执行 dsh 更新。发布到 npm 的包名是 `dsh-update-plugin`。
 
 - `/update` 检查本体与 profile 插件的可用新版本；`/update apply` 退出 dsh 后由计划任务托管升级并自动重启（`--no-quit` 只排队，不自动退出、也不自动重启）。
-- 升级引擎复用仓库根的 `Update-Dsh.ps1`（备份 / 兼容性校验 / 回滚都由它负责）；发布到 npm 时由 `prepack` 把它复制进包内 `scripts/Update-Dsh.ps1`。
+- 升级引擎在 `scripts/Update-Dsh.ps1`（插件目录自带，已提交；与仓库根的 `Update-Dsh.ps1` 是同一份），备份 / 兼容性校验 / 回滚都由它负责。改引擎后跑 `npm run sync-engine` 同步副本，`npm run check-engine` 校验两份一致。
 - 详细说明见 [docs/DETAIL.md](docs/DETAIL.md)。
 
 > **用法注意（新会话）**：在**全新会话的第一句**就发 `/update` 时，命令会正常执行，但结果卡片不显示。
@@ -53,6 +53,7 @@ node worker.js --job <job.json>
 ```
 
 从本仓库安装：用 dsh 的插件管理（Plugins 页或 `plugin_manager` 的 `install_bundle`）指向本目录。
+插件目录自包含引擎副本，装完不需要再指向仓库根。
 
 发布到 npm：
 
@@ -61,6 +62,13 @@ cd plugin
 npm publish --registry=https://registry.npmjs.org
 ```
 
-`prepack` 会自动把仓库根的 `Update-Dsh.ps1` 复制到包内 `scripts/`（该目录是生成物，不提交）。
+`scripts/Update-Dsh.ps1` 是提交进仓库的引擎副本。改了仓库根的 `Update-Dsh.ps1` 之后：
+
+```powershell
+npm run sync-engine    # 把仓库根引擎复制进 scripts/
+npm run check-engine   # 只比对；不一致时退出码 1（提交前跑）
+```
+
+`prepack` 在发布时也会重跑一次复制，保证 tarball 里的引擎与仓库根一致。
 
 改动 `index.js` / `worker.js` 后需要重新加载插件（停用再启用）才能生效。

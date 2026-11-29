@@ -168,7 +168,7 @@ function renderPlan(state) {
 }
 
 /**
- * 找升级引擎：配置 > 包内 scripts > 仓库根（本插件与引擎同仓时）。
+ * 找升级引擎：配置 > 插件自带 scripts（随插件提交） > 仓库根（兼容旧布局的兜底）。
  * @param {PluginConfig | undefined} config
  * @returns {string | undefined}
  */
@@ -378,7 +378,7 @@ export function apply(ctx, config) {
     if (!engine) {
       return {
         kind: 'error',
-        text: '找不到 Update-Dsh.ps1。请设置 updaterRoot，或把引擎放到本包 scripts/ 目录（与本插件同仓时直接用仓库根的 Update-Dsh.ps1）。',
+        text: '找不到 Update-Dsh.ps1。插件自带副本应在 scripts/ 下；缺失时请用配置项 updaterRoot 指向引擎所在目录。',
       }
     }
 

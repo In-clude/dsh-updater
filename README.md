@@ -43,7 +43,7 @@ Linux 额外要求：
 | `update-dsh.sh` | Linux | 主脚本（bash ≥ 4.4） |
 | `check-updates.sh` | Linux | 只预览：等价于 `update-dsh.sh --dry-run` |
 | `skills/upgrade-dsh/` | Windows | 可选的 DSH skill：由 agent 编排「预览 → 退出 DSH 后自动升级 → 重启验证」 |
-| `plugin/` | Windows | DSH 插件：在 DSH 内用 `/update` 检查与升级（定时检查、退出后计划任务托管、自动重启） |
+| `plugin/` | Windows | DSH 插件：在 DSH 内用 `/update` 检查与升级（定时检查、退出后计划任务托管、自动重启）。目录自带引擎副本 `plugin/scripts/Update-Dsh.ps1` |
 | `dsh-update-plugin`（npm） | Windows | `plugin/` 的 npm 发布形态，装进 profile 即可用，包内自带更新引擎副本 |
 
 ## DSH 插件（推荐）
@@ -64,7 +64,8 @@ dsh plugin --profile web add dsh-update-plugin
 - 升级插件本身：重跑 `dsh plugin --profile web add dsh-update-plugin@latest`（`/update apply` 更新插件时也会顺带更新它）。
 - 卸载：`dsh plugin --profile web remove dsh-update-plugin`。
 
-npm 包里自带更新引擎副本（`scripts/Update-Dsh.ps1`），所以 npm 安装不需要本仓库。
+插件目录自带更新引擎副本（`plugin/scripts/Update-Dsh.ps1`），两条安装路径都不需要另外去找引擎：
+npm 安装不需要本仓库，从本仓库安装也不依赖仓库根的那份。
 国内镜像（npmmirror）已同步；发布始终走 `registry.npmjs.org`。
 
 **方式 B：从本仓库安装（改插件代码时用）**
@@ -74,6 +75,13 @@ npm 包里自带更新引擎副本（`scripts/Update-Dsh.ps1`），所以 npm �
 3. 装好后在输入框输入 `/update` 验证
 
 这种方式插件以 `link:` 装进 profile，仓库里改了代码后重新加载插件即可生效。
+插件目录是自包含的：引擎副本在 `plugin/scripts/Update-Dsh.ps1`，`/update apply` 用它而不是仓库根那份。
+所以改了仓库根的 `Update-Dsh.ps1` 后，要先同步副本再验证：
+
+```powershell
+npm --prefix plugin run sync-engine    # 根引擎 -> plugin/scripts/
+npm --prefix plugin run check-engine   # 只比对，不一致时退出码 1
+```
 
 ### 命令
 
@@ -116,7 +124,7 @@ worker → 等 dsh 进程消失 → 运行 Update-Dsh.ps1 -Scope All -Yes → �
 
 - **仅 Windows**（依赖计划任务）；Linux 请用 `update-dsh.sh`。
 - 升级时 DSH 会退出并自动重启，当前会话中断一次——这是替换运行中文件的物理前提；`/update apply --no-quit` 可关掉这两步自动化，改由你自己关闭和重开。
-- 升级引擎默认取插件上一级的 `Update-Dsh.ps1`；把插件单独拷到别处时，用配置项 `updaterRoot` 指向引擎目录。
+- 升级引擎用插件自带的 `scripts/Update-Dsh.ps1`；副本缺失时才回退到插件上一级的 `Update-Dsh.ps1`，也可以用配置项 `updaterRoot` 显式指向别的引擎目录。
 
 ## DSH skill（可选）
 
@@ -428,6 +436,10 @@ Linux（crontab，每天 12:00）：
 
 ## 更新日志
 
+- **插件 0.1.3（待发布）**：引擎副本 `plugin/scripts/Update-Dsh.ps1` 改为提交进仓库，插件目录自包含——
+  方式 B 从本仓库安装、把 `plugin/` 单独拷走都不再依赖仓库根的 `Update-Dsh.ps1`。新增
+  `npm run sync-engine`（同步副本）与 `npm run check-engine`（只比对，漂移时退出码 1）；
+  `prepack` 仍在发布时重新复制，保证 tarball 与仓库根一致。
 - **插件 0.1.2**：`plugin/` 接入 `tsc` 类型校验（JSDoc + `checkJs`，`npm --prefix plugin run typecheck`），
   共享类型集中在 `plugin/types.js`。同时修掉类型校验查出的配置 schema 崩溃——`scope` 原本用的是
   schemastery 里不存在的 `z.enum`，能加载到 schema 库时会报 `z.enum is not a function`；改用 `z.union`。

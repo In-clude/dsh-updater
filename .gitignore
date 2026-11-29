@@ -4,8 +4,7 @@
 backups/
 .dsh-update-backups/
 
-# npm 打包时由 plugin/prepack.mjs 生成的引擎副本
-/plugin/scripts/
+# plugin/scripts/Update-Dsh.ps1 是提交进仓库的引擎副本（与仓库根一致，见 plugin/prepack.mjs）
 
 # 插件开发依赖（typescript 等）与其本地缓存
 node_modules/

@@ -18,7 +18,8 @@
 
 | 路径 | 职责 | 注意 |
 |---|---|---|
-| `Update-Dsh.ps1` | Windows 引擎：预览、备份、更新、校验、回滚 | 必须保持在**仓库根**（插件按 `../Update-Dsh.ps1` 找它） |
+| `Update-Dsh.ps1` | Windows 引擎：预览、备份、更新、校验、回滚 | 必须保持在**仓库根**；`plugin/scripts/` 下另有一份提交进仓库的副本 |
+| `plugin/scripts/Update-Dsh.ps1` | 插件自带引擎副本（`/update apply` 用它） | 不要手改；改完根引擎跑 `npm --prefix plugin run sync-engine` |
 | `update-dsh.sh` | Linux 引擎，功能与 Windows 对齐 | 参数是 GNU 长选项（`--scope` 对应 `-Scope`） |
 | `check-updates.*` | 只读预览入口 | 必须拒绝回滚参数，避免误改 |
 | `update-dsh.cmd`、`check-updates.cmd` | 双击包装 | **纯 ASCII**，启动前 `Unblock-File` |
@@ -38,7 +39,8 @@
    - `.sh`：保持 LF（`.gitattributes` 已固定 `*.sh text eol=lf`）。
 4. **不写死本机路径。** 不提交 `D:\...`、用户名、机器名；用环境变量（`DSH_UPDATER_HOME`、`DSH_HOME`）或仓库相对位置。
 5. **不提交运行产物。** `.dsh-update-backups/`、`*.log`、仓库根的 `docs/` 都在 `.gitignore` 里；不要用 `git add -f` 绕过。
-6. **一次提交一件事。** 不夹带格式化、不顺手重构无关代码。
+6. **引擎副本保持一致。** `plugin/scripts/Update-Dsh.ps1` 是仓库根引擎的副本（已提交，插件目录自包含）。改根引擎后跑 `npm --prefix plugin run sync-engine`；提交前用 `npm --prefix plugin run check-engine` 确认一致（不一致退出码 1）。不要直接改副本，也不要用 `git add -f` 绕开。
+7. **一次提交一件事。** 不夹带格式化、不顺手重构无关代码。
 
 ## 改动后的验证
 
@@ -56,6 +58,9 @@ if ($errors) { $errors | ForEach-Object Message }
 npm --prefix plugin run typecheck
 node --check plugin/index.js; node --check plugin/worker.js
 node --check plugin/checker.js; node --check plugin/scheduler.js
+
+# 插件自带引擎副本与仓库根是否一致（改过引擎后跑 sync-engine，提交前跑这个）
+npm --prefix plugin run check-engine
 ```
 
 - **预览是只读的**，可放心跑：`pwsh -NoProfile -File .\Update-Dsh.ps1 -DryRun -Yes` / `./update-dsh.sh --dry-run --yes`。
