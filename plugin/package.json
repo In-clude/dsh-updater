@@ -1,6 +1,6 @@
 {
   "name": "dsh-update-plugin",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "type": "module",
   "description": "DSH 插件：在 DSH 内用 /update 检查并升级 dsh 本体与 profile 插件（Windows，计划任务托管，升级后自动退出与重启）",
   "license": "MIT",
@@ -19,11 +19,13 @@
   "homepage": "https://github.com/In-clude/dsh-updater#readme",
   "exports": {
     ".": "./index.js",
+    "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
     "index.js",
+    "client.js",
     "checker.js",
     "worker.js",
     "scheduler.js",
@@ -40,7 +42,8 @@
     "prepack": "node prepack.mjs",
     "sync-engine": "node prepack.mjs",
     "check-engine": "node prepack.mjs --check",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "test:client": "node test/client.test.mjs"
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org",
@@ -49,6 +52,9 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
     }
   },
   "devDependencies": {

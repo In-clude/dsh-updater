@@ -96,7 +96,9 @@ npm --prefix plugin run check-engine   # 只比对，不一致时退出码 1
 
 ### 配置
 
-Plugins → 本插件 → 配置表单，改完即时生效：
+**0.1.4 起**插件自带配置页：打开 **Plugins → 已安装 → `dsh-update-plugin`** 的组合包页面就能看到表单
+（在描述与插件行之间，不用点进「DSH 更新检查」行）。保存写入**当前 profile** 的 `cordis.patch.yml`；
+这些字段都是 `volatile`，保存后立即生效，不用重启 DSH（定时检查会按新间隔重排）。
 
 | 字段 | 默认 | 说明 |
 |---|---|---|
@@ -104,8 +106,26 @@ Plugins → 本插件 → 配置表单，改完即时生效：
 | `scope` / `profiles` | `All` / 空 | 升级范围；空表示由引擎自动发现 profile |
 | `autoQuit` / `quitDelaySeconds` | 开 / 5 秒 | apply 后是否自动退出 DSH、退出前倒计时 |
 | `autoRelaunch` / `relaunchArgs` | 开 / 空 | 升级后是否重启 DSH，以及附加参数 |
+| `updaterRoot` | 空 | 引擎目录；空表示用插件自带的 `scripts/Update-Dsh.ps1` |
 | `waitTimeoutMinutes` | 120 | 等 DSH 退出的上限 |
 | `keepBackups` | 5 | 成功后保留的备份目录数 |
+
+配置页是插件的浏览器半侧，只在 Web profile 里出现；TUI/headless 没有页面，改下面的 profile patch。
+如果装的是 0.1.3 及更早版本，升级插件（`dsh plugin --profile web add dsh-update-plugin@latest`）
+并重启 DSH 后才会出现这个页面。
+
+也可以绕过表单，直接给当前 profile 的 `cordis.patch.yml`（如 `%USERPROFILE%\.dsh\profiles\web\cordis.patch.yml`）
+加一条同 `id` 的覆盖行。patch 的 `config` 是**整块替换**，没写到的字段回落到 Config 默认值：
+
+```yaml
+- id: dsh-updater
+  name: dsh-update-plugin
+  config:
+    intervalHours: 12
+    autoQuit: false
+```
+
+不要改 `node_modules/dsh-update-plugin/cordis.patch.yml`——那是插件包内的默认值，升级时会被覆盖。
 
 ### 工作方式
 
@@ -412,6 +432,7 @@ Linux（crontab，每天 12:00）：
 - Linux 版需要 bash ≥ 4.4 与 node；不能用 `dash` 等其它 shell 直接执行。
 - Linux 版按 Linux 语义实现（`ps`、路径、权限提示）；macOS 未专门适配。
 - 插件版（`plugin/`）仅支持 Windows，且升级时 DSH 会退出并自动重启一次。
+- 插件配置页是浏览器半侧、只在 Web profile 出现；TUI/headless 改 profile 的 `cordis.patch.yml`。
 
 ## 测试环境
 
@@ -436,7 +457,11 @@ Linux（crontab，每天 12:00）：
 
 ## 更新日志
 
-- **插件 0.1.3（待发布）**：引擎副本 `plugin/scripts/Update-Dsh.ps1` 改为提交进仓库，插件目录自包含——
+- **插件 0.1.4**：新增插件页配置表单（浏览器半侧 `plugin/client.js`，注册到 `plugins.bundle.config`）——
+  打开 Plugins 里 `dsh-update-plugin` 的组合包页面即可改定时检查、升级范围、退出/重启与执行细节，
+  保存写入当前 profile 的 `cordis.patch.yml` 并即时生效；表单底部可恢复默认值。字段清单与
+  `index.js` 的 `Config` 由 `npm run test:client` 做离线一致性校验。插件元信息改为如实描述「检查 + 升级」。
+- **插件 0.1.3（未单独发布）**：引擎副本 `plugin/scripts/Update-Dsh.ps1` 改为提交进仓库，插件目录自包含——
   方式 B 从本仓库安装、把 `plugin/` 单独拷走都不再依赖仓库根的 `Update-Dsh.ps1`。新增
   `npm run sync-engine`（同步副本）与 `npm run check-engine`（只比对，漂移时退出码 1）；
   `prepack` 仍在发布时重新复制，保证 tarball 与仓库根一致。

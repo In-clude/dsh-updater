@@ -58,6 +58,10 @@ if ($errors) { $errors | ForEach-Object Message }
 npm --prefix plugin run typecheck
 node --check plugin/index.js; node --check plugin/worker.js
 node --check plugin/checker.js; node --check plugin/scheduler.js
+node --check plugin/client.js
+
+# 配置表单的离线契约测试（slot key、字段与 Config 对齐、渲染、保存/校验换算）
+npm --prefix plugin run test:client
 
 # 插件自带引擎副本与仓库根是否一致（改过引擎后跑 sync-engine，提交前跑这个）
 npm --prefix plugin run check-engine
@@ -66,6 +70,7 @@ npm --prefix plugin run check-engine
 - **预览是只读的**，可放心跑：`pwsh -NoProfile -File .\Update-Dsh.ps1 -DryRun -Yes` / `./update-dsh.sh --dry-run --yes`。
 - **不要在 agent 会话里执行真实升级**：它会替换运行中的 dsh 文件、退出当前进程；真实闭环交给用户或在 DSH 之外执行。
 - 改 `plugin/index.js` 后需要重载插件（Plugins 页停用→启用）；改 `plugin/worker.js` 不需要（每次 `/update apply` 都是新进程）。
+- `plugin/client.js` 属于浏览器模块：改了要重新安装插件并重启 DSH、刷新页面，界面才会拿到新的一代。它是宿主直接提供的已构建 bundle（没有构建步骤），字段清单/范围必须和 `index.js` 的 `Config` 手工同步；`test:client` 会校验。
 
 ## 已知坑（踩过，别再踩）
 

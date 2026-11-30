@@ -2,7 +2,7 @@
   // 只做类型校验（JSDoc + checkJs），不产出文件：类型信息来自源码里的 @param/@returns/@typedef。
   "compilerOptions": {
     "target": "ES2023",
-    "lib": ["ES2023"],
+    "lib": ["ES2023", "DOM"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "types": ["node"],

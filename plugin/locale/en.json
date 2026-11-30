@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DSH update check",
-    "description": "Periodically compares the installed DeepSeek Harness and profile plugins with their latest published versions and reports them in /update. Checks only; it does not run the update."
+    "description": "Checks and upgrades the DeepSeek Harness and profile plugins: /update previews, /update apply upgrades after DSH exits and relaunches it; the plugin page configures the schedule, scope, and exit/relaunch behavior."
   }
 }
