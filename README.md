@@ -457,6 +457,10 @@ Linux（crontab，每天 12:00）：
 
 ## 更新日志
 
+- **插件 0.1.5**：worker 在回滚任务里的状态与日志改为写「回滚完成 / 回滚失败 / 正在执行回滚」，
+  不再统一写「升级」，`/update status` 与 `auto-update-latest.json` 里能区分这次是升级还是回滚。
+- **1.2.1**：`Update-Dsh.ps1 -Rollback` / `update-dsh.sh --rollback` 的启动横幅把模式行显示为
+  「回滚」（预览时「预览回滚（不做修改）」），不再显示「实际更新」；与插件 0.1.5 同批修正文案。
 - **插件 0.1.4**：新增插件页配置表单（浏览器半侧 `plugin/client.js`，注册到 `plugins.bundle.config`）——
   打开 Plugins 里 `dsh-update-plugin` 的组合包页面即可改定时检查、升级范围、退出/重启与执行细节，
   保存写入当前 profile 的 `cordis.patch.yml` 并即时生效；表单底部可恢复默认值。字段清单与

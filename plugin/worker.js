@@ -60,6 +60,9 @@ let status = {
   updatedAt: startedAt,
 }
 
+/** 本次动作文案：回滚任务写“回滚”，更新任务写“升级”。 */
+const action = status.mode === 'rollback' ? '回滚' : '升级'
+
 await mkdir(dirname(logPath), { recursive: true }).catch(() => {})
 
 /**
@@ -311,15 +314,15 @@ progress(`waiting for DSH (pid ${job.pid}) to exit, up to ${Math.round(timeoutMs
 const exited = await waitForExit(Number(job.pid), timeoutMs)
 
 if (!exited) {
-  log(`等待 ${Math.round(timeoutMs / 60_000)} 分钟后 DSH 仍在运行，放弃本次升级`)
+  log(`等待 ${Math.round(timeoutMs / 60_000)} 分钟后 DSH 仍在运行，放弃本次${action}`)
   progress('timeout: DSH still running, giving up')
-  await writeStatus({ status: 'timeout', message: '等待 DSH 退出超时，未执行升级' })
+  await writeStatus({ status: 'timeout', message: `等待 DSH 退出超时，未执行${action}` })
   process.exit(3)
 }
 
 progress('DSH exited; running update engine...')
-log('DSH 已退出，开始升级')
-await writeStatus({ status: 'running', message: '正在执行更新' })
+log(`DSH 已退出，开始${action}`)
+await writeStatus({ status: 'running', message: `正在执行${action}` })
 const startedMs = Date.now()
 const exitCode = await runUpdater()
 const after = await dshVersion()
@@ -331,9 +334,9 @@ await writeStatus({
   exitCode,
   dshAfter: after,
   backupDir,
-  message: succeeded ? '升级完成' : `升级失败（exit ${exitCode}），详见日志`,
+  message: succeeded ? `${action}完成` : `${action}失败（exit ${exitCode}），详见日志`,
 })
-log(succeeded ? `升级完成：dsh ${job.dshBefore ?? '?'} → ${after || '?'}` : `升级失败：exit ${exitCode}`)
+log(succeeded ? `${action}完成：dsh ${job.dshBefore ?? '?'} → ${after || '?'}` : `${action}失败：exit ${exitCode}`)
 progress(`engine exit=${exitCode} (dsh ${job.dshBefore || '?'} -> ${after || '?'})`)
 progress(`log: ${logPath}`)
 

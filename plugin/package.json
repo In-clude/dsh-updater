@@ -1,6 +1,6 @@
 {
   "name": "dsh-update-plugin",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "type": "module",
   "description": "DSH 插件：在 DSH 内用 /update 检查并升级 dsh 本体与 profile 插件（Windows，计划任务托管，升级后自动退出与重启）",
   "license": "MIT",

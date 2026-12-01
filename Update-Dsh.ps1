@@ -89,7 +89,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$script:ScriptVersion = '1.2.0'
+$script:ScriptVersion = '1.2.1'
 $script:DshHome = $null
 $script:Log = New-Object System.Collections.ArrayList
 $script:Results = New-Object System.Collections.ArrayList
@@ -1005,8 +1005,8 @@ $env:GIT_TERMINAL_PROMPT = '0'
 Write-Line ''
 Write-Line "DeepSeek Harness 更新脚本 v$($script:ScriptVersion)" 'Cyan'
 Write-Line "  DSH_HOME   : $($script:DshHome)"
-$modeText = '实际更新'
-if ($DryRun) { $modeText = '预览（不做修改）' }
+$modeText = if ($Rollback) { '回滚' } else { '实际更新' }
+if ($DryRun) { $modeText = if ($Rollback) { '预览回滚（不做修改）' } else { '预览（不做修改）' } }
 $rangeText = 'latest（跨 semver 范围）'
 if ($WithinRanges) { $rangeText = '范围内最新' }
 Write-Line "  模式       : $modeText / 范围: $Scope / 版本策略: $rangeText"

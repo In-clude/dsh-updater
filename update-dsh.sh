@@ -29,7 +29,7 @@ if [ "${BASH_VERSINFO[0]}" -lt 4 ] || { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${
     exit 1
 fi
 
-SCRIPT_VERSION='1.2.0'
+SCRIPT_VERSION='1.2.1'
 
 SCRIPT_PATH=$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")
 case $SCRIPT_PATH in
@@ -1726,7 +1726,10 @@ main() {
     write_line_color "DeepSeek Harness 更新脚本 v$SCRIPT_VERSION" "$C_CYAN"
     write_line "  DSH_HOME   : $DSH_HOME_DIR"
     local mode_text='实际更新'
-    [ "$DRY_RUN" -eq 1 ] && mode_text='预览（不做修改）'
+    if [ "$ROLLBACK_MODE" -eq 1 ]; then mode_text='回滚'; fi
+    if [ "$DRY_RUN" -eq 1 ]; then
+        if [ "$ROLLBACK_MODE" -eq 1 ]; then mode_text='预览回滚（不做修改）'; else mode_text='预览（不做修改）'; fi
+    fi
     local range_text='latest（跨 semver 范围）'
     [ "$WITHIN_RANGES" -eq 1 ] && range_text='范围内最新'
     write_line "  模式       : $mode_text / 范围: $(scope_label) / 版本策略: $range_text"
