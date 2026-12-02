@@ -1,0 +1,103 @@
+name: CI
+
+# 每次 push 到 main / PR：跑插件与脚本的静态校验。
+# 插件没有构建步骤（client.js 是宿主直接加载的已构建 bundle），所以这里不“构建”，
+# 只验证类型、配置表单契约、引擎副本一致性和各语言语法。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plugin:
+    name: Plugin checks (Ubuntu)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Install dev dependencies
+        run: npm install --no-audit --no-fund --no-package-lock
+
+      - name: Typecheck (JSDoc + tsc)
+        run: npm run typecheck
+
+      - name: Config form contract test
+        run: npm run test:client
+
+      - name: Engine copy matches repository root
+        run: npm run check-engine
+
+      - name: Node syntax
+        run: |
+          set -euo pipefail
+          for file in \
+            index.js client.js checker.js worker.js scheduler.js output.js types.js \
+            prepack.mjs test/client.test.mjs
+          do
+            node --check "$file"
+          done
+
+      - name: Bash syntax (Linux engine)
+        working-directory: .
+        run: bash -n update-dsh.sh check-updates.sh
+
+  scripts:
+    name: Script checks (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Windows PowerShell 5.1 parse + UTF-8 BOM
+        shell: powershell
+        run: |
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'Update-Dsh.ps1'), [ref]$null, [ref]$errors)
+          if ($errors) {
+            $errors | ForEach-Object { Write-Host $_.Message }
+            exit 1
+          }
+          $bytes = [System.IO.File]::ReadAllBytes((Join-Path $PWD 'Update-Dsh.ps1'))
+          if ($bytes[0] -ne 0xEF -or $bytes[1] -ne 0xBB -or $bytes[2] -ne 0xBF) {
+            Write-Host 'Update-Dsh.ps1 must keep its UTF-8 BOM (Windows PowerShell 5.1 reads it as ANSI otherwise).'
+            exit 1
+          }
+          Write-Host 'PowerShell 5.1 parse + UTF-8 BOM OK'
+
+      - name: PowerShell 7 parse
+        shell: pwsh
+        run: |
+          foreach ($file in @('Update-Dsh.ps1', 'plugin/scripts/Update-Dsh.ps1')) {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $file), [ref]$null, [ref]$errors)
+            if ($errors) {
+              $errors | ForEach-Object { Write-Host $_.Message }
+              exit 1
+            }
+          }
+          Write-Host 'PowerShell 7 parse OK'
+
+      - name: .cmd wrappers stay ASCII
+        shell: pwsh
+        run: |
+          foreach ($file in @('update-dsh.cmd', 'check-updates.cmd')) {
+            if ((Get-Content -Raw $file) -match '[^\x00-\x7F]') {
+              throw "$file contains non-ASCII characters; cmd.exe would mis-decode them."
+            }
+          }
+          Write-Host '.cmd wrappers are ASCII'

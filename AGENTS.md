@@ -87,6 +87,10 @@ npm --prefix plugin run check-engine
 
 - 提交信息用中文，前缀与历史一致：`feat:` / `fix:` / `docs:` / `chore:`。
 - 发布：`git tag -a vX.Y.Z -m "..."` → `git push origin main vX.Y.Z` → `gh release create vX.Y.Z --title ... --notes-file ...`。
+  Release 发布后 `.github/workflows/release.yml` 会自动把 `plugin/package.json` 的版本 `npm stage publish`
+  到 npm，再由维护者用 2FA 批准；不要手动 `npm publish`（见 README「发布与 CI」）。
+- 插件版本独立于引擎版本：只有插件有变更时才升 `plugin/package.json` 的 `version`；版本未变时发版
+  workflow 会跳过发布，不会失败。
 - 默认分支 `main`；远端 `origin` 走 SSH（若 git 报 host key 错误，用系统 OpenSSH：`$env:GIT_SSH_COMMAND = '"C:/Windows/System32/OpenSSH/ssh.exe"'`）。
 
 ## 常用命令

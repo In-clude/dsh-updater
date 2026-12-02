@@ -1,0 +1,146 @@
+name: Release to npm (staged)
+
+# 发版：GitHub Release 发布后，把 plugin/ 当前版本提交到 npm 的 staging 队列。
+# 版本不会立刻公开：维护者要在 npm 网站（Staged Packages）或本地用 2FA 执行
+# `npm stage approve <stage-id>` 批准后才会真正发布。
+#
+# 使用前先配置 npm Trusted Publisher（OIDC，无需 NPM_TOKEN）：
+#   npm trust github dsh-update-plugin --file release.yml --repo In-clude/dsh-updater --allow-stage-publish
+# 详见 README 的「发布与 CI」一节。
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # npm trusted publishing 走 OIDC，必须给
+
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    name: Stage dsh-update-plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Install npm with staged publishing (>= 11.15)
+        run: |
+          set -euo pipefail
+          npm install -g 'npm@^11.15.0'
+          node -e "const [major, minor] = require('child_process').execFileSync('npm', ['--version']).toString().trim().split('.').map(Number); if (major < 11 || (major === 11 && minor < 15)) { console.error('staged publishing requires npm >= 11.15.0'); process.exit(1) }"
+
+      - name: Read plugin version
+        id: pkg
+        run: |
+          set -euo pipefail
+          node -e "const pkg = require('./package.json'); console.log('name=' + pkg.name); console.log('version=' + pkg.version)" >> "$GITHUB_OUTPUT"
+
+      - name: Skip when this version is already published
+        id: check
+        env:
+          PKG: ${{ steps.pkg.outputs.name }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          set -euo pipefail
+          if npm view "$PKG@$VERSION" version --registry=https://registry.npmjs.org/ >/dev/null 2>&1; then
+            echo 'skip=true' >> "$GITHUB_OUTPUT"
+            echo "::notice title=npm publish skipped::${PKG}@${VERSION} 已经发布在 npm 上，本次跳过。只有插件版本变更时才需要发布。"
+          else
+            echo 'skip=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dev dependencies
+        if: steps.check.outputs.skip != 'true'
+        run: npm install --no-audit --no-fund --no-package-lock
+
+      - name: Typecheck
+        if: steps.check.outputs.skip != 'true'
+        run: npm run typecheck
+
+      - name: Config form contract test
+        if: steps.check.outputs.skip != 'true'
+        run: npm run test:client
+
+      - name: Engine copy matches repository root
+        if: steps.check.outputs.skip != 'true'
+        run: npm run check-engine
+
+      - name: Stage on npm
+        id: stage
+        if: steps.check.outputs.skip != 'true'
+        env:
+          PKG: ${{ steps.pkg.outputs.name }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          set -uo pipefail
+          npm stage publish --access public 2>&1 | tee stage-output.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            echo "::error::npm stage publish 失败（退出码 $status）。如果该版本已在 staging 队列里，先批准或拒绝它，再重跑。"
+            exit "$status"
+          fi
+          stage_id=$(grep -oE 'staged with id [0-9a-f-]{36}' stage-output.log | tail -n 1 | awk '{print $NF}' || true)
+          if [ -z "$stage_id" ]; then
+            echo '::warning::未能从输出中解析 stage id，请到 npm 的 Staged Packages 页面查看。'
+          fi
+          echo "stage_id=$stage_id" >> "$GITHUB_OUTPUT"
+          echo "staged $PKG@$VERSION ($stage_id)"
+
+      - name: Summarize
+        if: steps.check.outputs.skip != 'true'
+        env:
+          PKG: ${{ steps.pkg.outputs.name }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+          STAGE_ID: ${{ steps.stage.outputs.stage_id }}
+          TRIGGER: ${{ github.event.release.tag_name || github.ref_name }}
+        run: |
+          set -euo pipefail
+          {
+            echo '## npm staged publish'
+            echo
+            echo "- 包：\`$PKG@$VERSION\`"
+            echo "- 触发：\`$TRIGGER\`"
+            if [ -n "$STAGE_ID" ]; then echo "- Stage ID：\`$STAGE_ID\`"; fi
+            echo
+            echo '该版本已进入 npm staging 队列，**尚未公开**。维护者需用 2FA 批准：'
+            echo
+            echo '```bash'
+            if [ -n "$STAGE_ID" ]; then
+              echo "npm stage approve $STAGE_ID"
+            else
+              echo "npm stage list $PKG"
+            fi
+            echo '```'
+            echo
+            echo '也可以在 npm 网站的 **Staged Packages** 页面点击 Approve；要放弃这次发布就点 Reject（或 `npm stage reject <stage-id>`）。'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Summarize skip
+        if: steps.check.outputs.skip == 'true'
+        env:
+          PKG: ${{ steps.pkg.outputs.name }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+          TRIGGER: ${{ github.event.release.tag_name || github.ref_name }}
+        run: |
+          set -euo pipefail
+          {
+            echo '## npm publish skipped'
+            echo
+            echo "\`$PKG@$VERSION\` 已经在 npm 上（触发：\`$TRIGGER\`），没有重复发布。"
+            echo
+            echo '如果这个 release 包含插件变更，请先升级 `plugin/package.json` 的 `version` 再发版。'
+          } >> "$GITHUB_STEP_SUMMARY"
