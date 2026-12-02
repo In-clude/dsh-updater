@@ -557,12 +557,17 @@ Releases use OIDC trusted publishing, so no `NPM_TOKEN` is needed. Add a GitHub 
 package:
 
 ```bash
-npm trust github dsh-update-plugin --file release.yml --repo In-clude/dsh-updater --allow-stage-publish
+npm trust github dsh-update-plugin --file release.yml --repo In-clude/dsh-updater --allow-stage-publish --registry=https://registry.npmjs.org/
 ```
 
 Or on npmjs.com → `dsh-update-plugin` → Settings → Trusted publishing: organization/user `In-clude`,
 repository `dsh-updater`, workflow filename `release.yml`, environment empty, and only `npm stage publish`
 under Allowed actions.
+
+> If your default registry is a mirror such as npmmirror, `npm trust` and `npm stage approve/reject/list`
+> must pass `--registry=https://registry.npmjs.org/` explicitly: mirrors don't implement these endpoints and
+> return `E404 ... /-/package/.../trust not found`. Releases in this repository always go to npmjs.org
+> (`publishConfig.registry` is pinned).
 
 - Requires npm ≥ 11.15 (`npm i -g npm@^11.15.0`) and 2FA enabled on the account.
 - A newly created trust configuration must complete its first publish within 2 days or it expires. After
@@ -578,8 +583,9 @@ under Allowed actions.
    version is independent.
 3. Actions runs `npm stage publish` automatically and puts the Stage ID in the run summary; if the version
    is already published the workflow skips it successfully.
-4. Approve it on npm's **Staged Packages** page or locally with `npm stage approve <stage-id>` and a 2FA
-   code; only then does the version go public. `npm stage reject <stage-id>` discards it.
+4. Approve it on npm's **Staged Packages** page or locally with
+   `npm stage approve <stage-id> --registry=https://registry.npmjs.org/` and a 2FA code; only then does the
+   version go public. `npm stage reject <stage-id> --registry=https://registry.npmjs.org/` discards it.
 
 Staging the same version twice fails (staged versions occupy the version number too); approve or reject
 the pending one in Staged Packages first, then rerun the workflow.

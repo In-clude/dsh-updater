@@ -5,7 +5,8 @@ name: Release to npm (staged)
 # `npm stage approve <stage-id>` 批准后才会真正发布。
 #
 # 使用前先配置 npm Trusted Publisher（OIDC，无需 NPM_TOKEN）：
-#   npm trust github dsh-update-plugin --file release.yml --repo In-clude/dsh-updater --allow-stage-publish
+#   npm trust github dsh-update-plugin --file release.yml --repo In-clude/dsh-updater --allow-stage-publish --registry=https://registry.npmjs.org/
+# 默认 registry 是镜像（npmmirror 等）时必须加 --registry，镜像没有 trust / stage 接口。
 # 详见 README 的「发布与 CI」一节。
 
 on:
@@ -116,17 +117,17 @@ jobs:
             echo "- 触发：\`$TRIGGER\`"
             if [ -n "$STAGE_ID" ]; then echo "- Stage ID：\`$STAGE_ID\`"; fi
             echo
-            echo '该版本已进入 npm staging 队列，**尚未公开**。维护者需用 2FA 批准：'
+            echo '该版本已进入 npm staging 队列，**尚未公开**。维护者需用 2FA 批准（默认 registry 是镜像时带上 `--registry`）：'
             echo
             echo '```bash'
             if [ -n "$STAGE_ID" ]; then
-              echo "npm stage approve $STAGE_ID"
+              echo "npm stage approve $STAGE_ID --registry=https://registry.npmjs.org/"
             else
-              echo "npm stage list $PKG"
+              echo "npm stage list $PKG --registry=https://registry.npmjs.org/"
             fi
             echo '```'
             echo
-            echo '也可以在 npm 网站的 **Staged Packages** 页面点击 Approve；要放弃这次发布就点 Reject（或 `npm stage reject <stage-id>`）。'
+            echo '也可以在 npm 网站的 **Staged Packages** 页面点击 Approve；要放弃这次发布就点 Reject（或 `npm stage reject <stage-id> --registry=https://registry.npmjs.org/`）。'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Summarize skip
