@@ -1,5 +1,7 @@
 # dsh-updater — one-command updates for DSH core and plugins
 
+**English** | [简体中文](README.md)
+
 Automatically update **DeepSeek Harness (the dsh core)** and the **plugins of each profile**, with
 version preview, pre-update backups, compatibility guards, and one-command rollback.
 
@@ -8,11 +10,6 @@ Cross-platform, one engine with three entry points:
 - **DSH plugin** (recommended): install it into DSH, type `/update` in the input box to check and upgrade; DSH restarts automatically afterwards
 - **Windows**: PowerShell (`Update-Dsh.ps1`, plus `.cmd` wrappers for double-clicking)
 - **Linux**: native bash (`update-dsh.sh` + `check-updates.sh`), **no PowerShell required**
-
-> Cross-platform updater for the npm-installed
-> [DeepSeek Harness](https://www.npmjs.com/package/@deepseek-ai/dsh) core and its profile
-> plugins, with dry-run preview, backups, compatibility guards, and one-command rollback.
-> Windows uses PowerShell; Linux uses native bash; the bundled DSH plugin adds `/update` inside the app.
 
 ## Prerequisites
 
