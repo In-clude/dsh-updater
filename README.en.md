@@ -504,6 +504,11 @@ Note: after automatic plugin updates, DSH has to restart before they fully take 
 
 ## Changelog
 
+- **Plugin 0.1.6**: added the English plugin README (`plugin/README.en.md`); publishing notes now point at
+  the GitHub Actions staged release.
+- **1.2.2**: docs and release plumbing only — added the English READMEs (`README.en.md`,
+  `plugin/README.en.md`) and moved releases to `npm stage publish` plus a maintainer's 2FA approval; engine
+  behavior unchanged, the version number just follows the release.
 - **Plugin 0.1.5**: the worker now writes "rollback completed / rollback failed / rolling back" for
   rollback jobs instead of always saying "upgrade", so `/update status` and `auto-update-latest.json`
   distinguish upgrades from rollbacks.

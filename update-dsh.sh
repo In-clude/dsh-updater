@@ -29,7 +29,7 @@ if [ "${BASH_VERSINFO[0]}" -lt 4 ] || { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${
     exit 1
 fi
 
-SCRIPT_VERSION='1.2.1'
+SCRIPT_VERSION='1.2.2'
 
 SCRIPT_PATH=$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")
 case $SCRIPT_PATH in

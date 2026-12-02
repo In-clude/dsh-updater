@@ -459,6 +459,10 @@ Linux（crontab，每天 12:00）：
 
 ## 更新日志
 
+- **插件 0.1.6**：新增英文插件 README（`plugin/README.en.md`），发布说明改为走 GitHub Actions 的
+  staged 发布。
+- **1.2.2**：仅文档与发布链路——新增英文 README（`README.en.md`、`plugin/README.en.md`），发版改为
+  `npm stage publish` + 维护者 2FA 批准；引擎行为无变化，版本号跟随发版。
 - **仓库自动化**：新增 GitHub Actions——`ci.yml` 在 push/PR 上跑 typecheck、配置表单契约测试、引擎副本
   校验、JS 语法，以及 bash / PowerShell 语法与编码检查；`release.yml` 在发布 Release 时把 `plugin/` 当前
   版本 `npm stage publish` 到 npm，由维护者用 2FA 批准。新增英文 README（`README.en.md`）。

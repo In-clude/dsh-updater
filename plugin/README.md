@@ -1,5 +1,7 @@
 # dsh-update-plugin
 
+**简体中文** | [English](README.en.md)
+
 DSH 插件（bundle）：检查并执行 dsh 更新。发布到 npm 的包名是 `dsh-update-plugin`。
 
 - `/update` 检查本体与 profile 插件的可用新版本；`/update apply` 退出 dsh 后由计划任务托管升级并自动重启（`--no-quit` 只排队，不自动退出、也不自动重启）。
@@ -64,11 +66,11 @@ node worker.js --job <job.json>
 从本仓库安装：用 dsh 的插件管理（Plugins 页或 `plugin_manager` 的 `install_bundle`）指向本目录。
 插件目录自包含引擎副本，装完不需要再指向仓库根。
 
-发布到 npm：
+发布到 npm 由 GitHub Actions 完成（见仓库 [README 的「发布与 CI」](../README.md#发布与-ci维护者)）：
+发布 GitHub Release 后自动 `npm stage publish`，再由维护者用 2FA 批准。本地只做打包检查：
 
 ```powershell
-cd plugin
-npm publish --registry=https://registry.npmjs.org
+npm pack --dry-run
 ```
 
 `scripts/Update-Dsh.ps1` 是提交进仓库的引擎副本。改了仓库根的 `Update-Dsh.ps1` 之后：
