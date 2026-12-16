@@ -513,46 +513,6 @@ Linux（crontab，每天 12:00）：
   解决下载文件被执行策略拦截的问题（.cmd 保持纯 ASCII）。
 - **1.0.0**：首次发布。本体+插件更新、兼容性回滚、备份、`-Rollback`、定时任务参数。
 
-## 发布与 CI（维护者）
-
-仓库带两个 GitHub Actions 工作流：
-
-| 工作流 | 触发 | 做什么 |
-|---|---|---|
-| `.github/workflows/ci.yml` | push 到 `main`、PR | 插件的 `typecheck` / 配置表单契约测试 / 引擎副本一致性 / JS 语法；Ubuntu 上检查 bash 语法；Windows 上检查 PowerShell 5.1 与 7 语法、`Update-Dsh.ps1` 的 UTF-8 BOM、`.cmd` 纯 ASCII |
-| `.github/workflows/release.yml` | 发布 GitHub Release（或在 Actions 里手动 Run workflow） | 把 `plugin/package.json` 的当前版本 `npm stage publish` 到 npm，等维护者用 2FA 批准 |
-
-### 一次性配置（npm Trusted Publisher）
-
-发布走 OIDC trusted publishing，不需要 `NPM_TOKEN`。给 npm 包加一条 GitHub Actions 信任关系：
-
-```bash
-npm trust github dsh-update-plugin --file release.yml --repo In-clude/dsh-updater --allow-stage-publish --registry=https://registry.npmjs.org/
-```
-
-或在 npmjs.com → `dsh-update-plugin` → Settings → Trusted publishing 里填：组织/用户 `In-clude`、仓库
-`dsh-updater`、Workflow filename `release.yml`、Environment 留空，Allowed actions 只勾 `npm stage publish`。
-
-> 默认 registry 是 npmmirror 等镜像时，`npm trust` 与 `npm stage approve/reject/list` 必须显式加
-> `--registry=https://registry.npmjs.org/`：镜像没有这些接口，会报 `E404 ... /-/package/.../trust not found`。
-> 本仓库的发布始终走 npmjs.org（`publishConfig.registry` 已固定）。
-
-- 需要 npm ≥ 11.15（`npm i -g npm@^11.15.0`）且账号已开启 2FA。
-- 新建的信任配置要在 2 天内完成第一次发布，否则会过期。配置完先在 Actions 里手动跑一次
-  **Release to npm (staged)**（当前版本已发布的话先升一个版本）并批准。
-- 建议把包的 Publishing access 设为「Require two-factor authentication and disallow tokens」。
-
-### 发版
-
-1. 改 `plugin/package.json` 的 `version`（只有插件有变更时才需要）。
-2. 打 tag、推 tag、创建 GitHub Release。tag 沿用引擎版本（`v1.2.x`），插件版本独立。
-3. Actions 自动 `npm stage publish`，在运行摘要里给出 Stage ID；该版本已发布时会跳过（不会报错）。
-4. 在 npm 网站的 **Staged Packages** 页面，或本地执行
-   `npm stage approve <stage-id> --registry=https://registry.npmjs.org/` 并输入 2FA，
-   版本才真正公开；`npm stage reject <stage-id> --registry=https://registry.npmjs.org/` 可丢弃。
-
-同一版本重复 stage 会失败（staged 版本也占用版本号）；先在 Staged Packages 里批准或拒绝，再重跑。
-
 ## 许可
 
 [MIT](LICENSE)

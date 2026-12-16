@@ -79,8 +79,8 @@ Install from this repository: use dsh's plugin manager (the Plugins page or `plu
 `install_bundle`) pointed at this directory. The plugin directory is self-contained, so after installing
 there's no need to point it at the repository root.
 
-Publishing to npm is handled by GitHub Actions (see the repository's
-[Publishing and CI](../README.en.md#publishing-and-ci-maintainers)): publishing a GitHub Release runs
+Publishing to npm is handled by GitHub Actions (see
+[Publishing and CI in AGENTS.md](https://github.com/In-clude/dsh-updater/blob/main/AGENTS.md#发布与-ci维护者)): publishing a GitHub Release runs
 `npm stage publish` automatically and a maintainer then approves it with 2FA. Locally, only check the
 package contents:
 

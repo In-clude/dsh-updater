@@ -572,54 +572,6 @@ Note: after automatic plugin updates, DSH has to restart before they fully take 
 - **1.0.0**: first release. Core + plugin updates, compatibility rollback, backups, `-Rollback`, and
   scheduled-task options.
 
-## Publishing and CI (maintainers)
-
-The repository has two GitHub Actions workflows:
-
-| Workflow | Trigger | What it does |
-|---|---|---|
-| `.github/workflows/ci.yml` | push to `main`, pull requests | Plugin `typecheck` / config-form contract test / engine-copy consistency / JS syntax; bash syntax on Ubuntu; PowerShell 5.1 and 7 parse, `Update-Dsh.ps1` UTF-8 BOM, and `.cmd` ASCII checks on Windows |
-| `.github/workflows/release.yml` | GitHub Release published (or a manual "Run workflow") | `npm stage publish` the current `plugin/package.json` version to npm and wait for a maintainer to approve it with 2FA |
-
-### One-time setup (npm Trusted Publisher)
-
-Releases use OIDC trusted publishing, so no `NPM_TOKEN` is needed. Add a GitHub Actions trust to the npm
-package:
-
-```bash
-npm trust github dsh-update-plugin --file release.yml --repo In-clude/dsh-updater --allow-stage-publish --registry=https://registry.npmjs.org/
-```
-
-Or on npmjs.com → `dsh-update-plugin` → Settings → Trusted publishing: organization/user `In-clude`,
-repository `dsh-updater`, workflow filename `release.yml`, environment empty, and only `npm stage publish`
-under Allowed actions.
-
-> If your default registry is a mirror such as npmmirror, `npm trust` and `npm stage approve/reject/list`
-> must pass `--registry=https://registry.npmjs.org/` explicitly: mirrors don't implement these endpoints and
-> return `E404 ... /-/package/.../trust not found`. Releases in this repository always go to npmjs.org
-> (`publishConfig.registry` is pinned).
-
-- Requires npm ≥ 11.15 (`npm i -g npm@^11.15.0`) and 2FA enabled on the account.
-- A newly created trust configuration must complete its first publish within 2 days or it expires. After
-  configuring it, run **Release to npm (staged)** once from the Actions tab (bump the plugin version first
-  if the current one is already published) and approve it.
-- Recommended: set the package's Publishing access to "Require two-factor authentication and disallow
-  tokens".
-
-### Releasing
-
-1. Bump `plugin/package.json`'s `version` (only needed when the plugin changed).
-2. Tag, push the tag, and create a GitHub Release. Tags follow the engine version (`v1.2.x`); the plugin
-   version is independent.
-3. Actions runs `npm stage publish` automatically and puts the Stage ID in the run summary; if the version
-   is already published the workflow skips it successfully.
-4. Approve it on npm's **Staged Packages** page or locally with
-   `npm stage approve <stage-id> --registry=https://registry.npmjs.org/` and a 2FA code; only then does the
-   version go public. `npm stage reject <stage-id> --registry=https://registry.npmjs.org/` discards it.
-
-Staging the same version twice fails (staged versions occupy the version number too); approve or reject
-the pending one in Staged Packages first, then rerun the workflow.
-
 ## License
 
 [MIT](LICENSE)

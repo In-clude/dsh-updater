@@ -66,7 +66,7 @@ node worker.js --job <job.json>
 从本仓库安装：用 dsh 的插件管理（Plugins 页或 `plugin_manager` 的 `install_bundle`）指向本目录。
 插件目录自包含引擎副本，装完不需要再指向仓库根。
 
-发布到 npm 由 GitHub Actions 完成（见仓库 [README 的「发布与 CI」](../README.md#发布与-ci维护者)）：
+发布到 npm 由 GitHub Actions 完成（见仓库 [AGENTS.md 的「发布与 CI」](https://github.com/In-clude/dsh-updater/blob/main/AGENTS.md#发布与-ci维护者)）：
 发布 GitHub Release 后自动 `npm stage publish`，再由维护者用 2FA 批准。本地只做打包检查：
 
 ```powershell
