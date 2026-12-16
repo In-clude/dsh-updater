@@ -34,6 +34,8 @@ one engine with three entry points:
 - **Windows**: PowerShell (`Update-Dsh.ps1`, plus `.cmd` wrappers for double-clicking)
 - **Linux**: native bash (`update-dsh.sh` + `check-updates.sh`), **no PowerShell required**
 
+---
+
 ## Prerequisites
 
 The following applies to **all three entry points** (plugin / skill / scripts):

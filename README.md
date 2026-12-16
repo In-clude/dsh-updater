@@ -33,6 +33,8 @@
 - **Windows**：PowerShell（`Update-Dsh.ps1` + 双击用 `.cmd` 包装）
 - **Linux**：原生 bash（`update-dsh.sh` + `check-updates.sh`），**不需要安装 PowerShell**
 
+---
+
 ## 前置条件
 
 以下要求对**插件 / skill / 脚本**三种入口都适用：
