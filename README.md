@@ -1,20 +1,37 @@
-# dsh-updater — 一键更新 DSH 本体与插件
+<div align="center">
+  <img src="./plugin/icon.svg" width="56" height="56" alt="dsh-updater 图标" />
+  <h1>dsh-updater</h1>
+  <p><b>更省心的 DeepSeek Harness 更新方式——版本预览、更新前备份、兼容性校验与一键回滚，DSH 插件 / 脚本 / Skill 三种入口，Windows 与 Linux 行为一致</b></p>
 
-**简体中文** | [English](README.en.md)
+  <p>
+    <a href="https://www.npmjs.com/package/dsh-update-plugin"><img alt="npm version" src="https://img.shields.io/npm/v/dsh-update-plugin" /></a>
+    <a href="https://www.npmjs.com/package/dsh-update-plugin"><img alt="npm downloads" src="https://img.shields.io/npm/dm/dsh-update-plugin" /></a>
+    <a href="https://github.com/In-clude/dsh-updater/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/In-clude/dsh-updater/actions/workflows/ci.yml/badge.svg" /></a>
+    <a href="https://opensource.org/licenses/MIT"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg" /></a>
+  </p>
+
+  <p>
+    🌏 <a href="./README.md"><b>中文</b></a> · <a href="./README.en.md">English</a>
+  </p>
+
+  <p>
+    <a href="#前置条件">前置条件</a> ·
+    <a href="#dsh-插件推荐">DSH 插件</a> ·
+    <a href="#dsh-skill可选">DSH Skill</a> ·
+    <a href="#脚本用法">脚本用法</a> ·
+    <a href="#更新顺序与保护机制">保护机制</a> ·
+    <a href="#备份与回滚">备份与回滚</a> ·
+    <a href="#常见问题">常见问题</a> ·
+    <a href="#更新日志">更新日志</a>
+  </p>
+</div>
 
 自动更新 **DeepSeek Harness（dsh 本体）** 和 **各 profile 的插件**，带版本预览、更新前备份、
-兼容性保护和一键回滚。
-
-跨平台，同一套功能三种入口：
+兼容性保护和一键回滚。跨平台，同一套功能三种入口：
 
 - **DSH 插件**（推荐）：装进 DSH 后，输入框里 `/update` 即可检查与升级，升级完自动重启
 - **Windows**：PowerShell（`Update-Dsh.ps1` + 双击用 `.cmd` 包装）
 - **Linux**：原生 bash（`update-dsh.sh` + `check-updates.sh`），**不需要安装 PowerShell**
-
-> Cross-platform updater for the npm-installed
-> [DeepSeek Harness](https://www.npmjs.com/package/@deepseek-ai/dsh) core and its profile
-> plugins, with dry-run preview, backups, compatibility guards, and one-command rollback.
-> Windows uses PowerShell; Linux uses native bash; the bundled DSH plugin adds `/update` inside the app.
 
 ## 前置条件
 

@@ -1,11 +1,34 @@
-# dsh-updater — one-command updates for DSH core and plugins
+<div align="center">
+  <img src="./plugin/icon.svg" width="56" height="56" alt="dsh-updater icon" />
+  <h1>dsh-updater</h1>
+  <p><b>A better way to keep DeepSeek Harness up to date — version preview, pre-update backups, compatibility checks, and one-command rollback, with three entry points (DSH plugin / scripts / Skill) and identical behavior on Windows and Linux</b></p>
 
-**English** | [简体中文](README.md)
+  <p>
+    <a href="https://www.npmjs.com/package/dsh-update-plugin"><img alt="npm version" src="https://img.shields.io/npm/v/dsh-update-plugin" /></a>
+    <a href="https://www.npmjs.com/package/dsh-update-plugin"><img alt="npm downloads" src="https://img.shields.io/npm/dm/dsh-update-plugin" /></a>
+    <a href="https://github.com/In-clude/dsh-updater/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/In-clude/dsh-updater/actions/workflows/ci.yml/badge.svg" /></a>
+    <a href="https://opensource.org/licenses/MIT"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg" /></a>
+  </p>
+
+  <p>
+    🌏 <a href="./README.md">中文</a> · <a href="./README.en.md"><b>English</b></a>
+  </p>
+
+  <p>
+    <a href="#prerequisites">Prerequisites</a> ·
+    <a href="#dsh-plugin-recommended">DSH plugin</a> ·
+    <a href="#dsh-skill-optional">DSH skill</a> ·
+    <a href="#script-usage">Script usage</a> ·
+    <a href="#update-order-and-safeguards">Safeguards</a> ·
+    <a href="#backups-and-rollback">Backups &amp; rollback</a> ·
+    <a href="#faq">FAQ</a> ·
+    <a href="#changelog">Changelog</a>
+  </p>
+</div>
 
 Automatically update **DeepSeek Harness (the dsh core)** and the **plugins of each profile**, with
-version preview, pre-update backups, compatibility guards, and one-command rollback.
-
-Cross-platform, one engine with three entry points:
+version preview, pre-update backups, compatibility guards, and one-command rollback. Cross-platform,
+one engine with three entry points:
 
 - **DSH plugin** (recommended): install it into DSH, type `/update` in the input box to check and upgrade; DSH restarts automatically afterwards
 - **Windows**: PowerShell (`Update-Dsh.ps1`, plus `.cmd` wrappers for double-clicking)
