@@ -109,6 +109,14 @@ npm --prefix plugin run sync-engine    # root engine -> plugin/scripts/
 npm --prefix plugin run check-engine   # compare only; exit code 1 when they differ
 ```
 
+### Usage
+
+After installation, type `/update` in the DSH input box and send it to see whether the core and your profile's plugins have new versions, along with the last upgrade's result, backup directory, and log path (see below). When updates are available, type `/update apply`: by default the plugin quits DSH, upgrades in the background, and restarts it automatically. See Commands below for the other subcommands.
+
+<p align="center">
+  <img src="./assets/plugin-usage.png" alt="Update check results shown in DSH after sending /update in the input box" />
+</p>
+
 ### Commands
 
 | Command | Description |

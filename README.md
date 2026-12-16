@@ -104,6 +104,14 @@ npm --prefix plugin run sync-engine    # 根引擎 -> plugin/scripts/
 npm --prefix plugin run check-engine   # 只比对，不一致时退出码 1
 ```
 
+### 使用方法
+
+安装完成后，在 DSH 的输入框里输入 `/update` 并发送，就能看到本体与各 profile 插件是否有新版本，以及上次升级的结果、备份目录和日志位置（见下图）。确认有更新后输入 `/update apply`，默认会自动退出 DSH、在后台完成升级并重启；其余子命令见下方「命令」。
+
+<p align="center">
+  <img src="./assets/plugin-usage.png" alt="在 DSH 输入框输入 /update 后显示的更新检查结果" />
+</p>
+
 ### 命令
 
 | 命令 | 说明 |
