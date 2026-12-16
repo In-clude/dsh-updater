@@ -26,9 +26,6 @@
   </p>
 </div>
 
-自动更新 **DeepSeek Harness（dsh 本体）** 和 **各 profile 的插件**，带版本预览、更新前备份、
-兼容性保护和一键回滚。跨平台，同一套功能三种入口：
-
 - **DSH 插件**（推荐）：装进 DSH 后，输入框里 `/update` 即可检查与升级，升级完自动重启
 - **Windows**：PowerShell（`Update-Dsh.ps1` + 双击用 `.cmd` 包装）
 - **Linux**：原生 bash（`update-dsh.sh` + `check-updates.sh`），**不需要安装 PowerShell**

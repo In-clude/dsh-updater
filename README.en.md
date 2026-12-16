@@ -26,10 +26,6 @@
   </p>
 </div>
 
-Automatically update **DeepSeek Harness (the dsh core)** and the **plugins of each profile**, with
-version preview, pre-update backups, compatibility guards, and one-command rollback. Cross-platform,
-one engine with three entry points:
-
 - **DSH plugin** (recommended): install it into DSH, type `/update` in the input box to check and upgrade; DSH restarts automatically afterwards
 - **Windows**: PowerShell (`Update-Dsh.ps1`, plus `.cmd` wrappers for double-clicking)
 - **Linux**: native bash (`update-dsh.sh` + `check-updates.sh`), **no PowerShell required**
