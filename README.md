@@ -486,6 +486,7 @@ Linux（crontab，每天 12:00）：
 - **插件 0.1.7**：修复 `/update --refresh` 撞上进行中的自动检查时直接返回旧缓存的问题——现在会复用并
   等待同一个检查 Promise，拿到刷新后的结果（此前升级并重启后立刻 `/update --refresh` 仍显示旧版本，
   看起来像没升级成功）。
+- **1.2.3**：仅版本号跟随发版，引擎行为无变化。
 - **插件 0.1.6**：新增英文插件 README（`plugin/README.en.md`），发布说明改为走 GitHub Actions 的
   staged 发布。
 - **1.2.2**：仅文档与发布链路——新增英文 README（`README.en.md`、`plugin/README.en.md`），发版改为

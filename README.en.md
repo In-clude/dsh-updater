@@ -537,6 +537,7 @@ Note: after automatic plugin updates, DSH has to restart before they fully take 
   automatic check already in progress — it now reuses and awaits the same check promise and shows the
   fresh result (previously, right after upgrading and restarting, `/update --refresh` still listed the
   old versions, as if the upgrade had failed).
+- **1.2.3**: version bump only to follow the release; engine behavior is unchanged.
 - **Plugin 0.1.6**: added the English plugin README (`plugin/README.en.md`); publishing notes now point at
   the GitHub Actions staged release.
 - **1.2.2**: docs and release plumbing only — added the English READMEs (`README.en.md`,
