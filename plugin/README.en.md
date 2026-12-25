@@ -48,6 +48,7 @@ verify (**in a new session, send a message first** — see the usage note above)
 | `output.js` | Both | Child-process output decoding (PowerShell emits GBK on Windows) |
 | `types.js` | Not loaded | Shared JSDoc types: job description, upgrade status, check result |
 | `test/client.test.mjs` | Offline test | Slot contract for the config form, field/render/conversion assertions (no browser or React packages needed) |
+| `test/check-race.test.mjs` | Offline test | While a background check is running, `/update --refresh` reuses the same promise and returns the fresh result |
 
 `client.js` is a prebuilt client bundle served directly by the host (`window.__ModuleLoader__` lazy
 factory) and has no build step. Its field list and value ranges must be kept in sync with `Config` in
@@ -64,6 +65,9 @@ npm run typecheck
 
 # Offline tests for the config form: slot contract, fields vs Config, rendering, save/validation conversion
 npm run test:client
+
+# Host-side check concurrency regression: --refresh waits for the running check and gets its result
+npm run test:host
 
 # Syntax check
 node --check index.js; node --check checker.js; node --check worker.js; node --check scheduler.js; node --check client.js

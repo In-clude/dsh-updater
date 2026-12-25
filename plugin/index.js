@@ -219,6 +219,8 @@ export function apply(ctx, config) {
   let state
   let nextAt = Date.now() + FIRST_DELAY_MS
   let running = false
+  /** @type {Promise<CheckState | undefined> | undefined} */
+  let pending
   let failures = 0
 
   const autoCheckEnabled = () => read(config?.autoCheck, true)
@@ -233,40 +235,48 @@ export function apply(ctx, config) {
 
   /**
    * 轻量检查；`force` 忽略缓存。
+   * 检查进行中时返回同一个 Promise，避免 `--refresh` 撞上后台检查时拿到旧缓存。
    * @param {{ force?: boolean }} [options]
    * @returns {Promise<CheckState | undefined>}
    */
   async function check({ force = false } = {}) {
-    if (running) return state
-    await hydrate()
-    if (!force && isFresh(state)) return state
-
-    running = true
+    if (pending) return pending
+    const task = (async () => {
+      await hydrate()
+      if (!force && isFresh(state)) return state
+      running = true
+      try {
+        const profileContext = /** @type {ProfileContext | undefined} */ (ctx.get('profileContext'))
+        if (!profileContext?.dir || !profileContext?.installAnchor) {
+          throw new Error('当前会话没有 profile 上下文，无法读取已安装版本')
+        }
+        state = await runCheck({ profileContext })
+        failures = 0
+        nextAt = Date.now() + intervalMs()
+        await writeJsonAtomic(stateFile, { ...state, failures, nextCheckAt: new Date(nextAt).toISOString() })
+        return state
+      } catch (/** @type {any} */ error) {
+        failures += 1
+        nextAt = Date.now() + Math.min(3600_000 * 2 ** failures, MAX_BACKOFF_MS)
+        state = {
+          ...(state ?? {}),
+          schemaVersion: 1,
+          checkedAt: state?.checkedAt ?? new Date().toISOString(),
+          error: String(error?.message ?? error),
+          failures,
+          nextCheckAt: new Date(nextAt).toISOString(),
+        }
+        await writeJsonAtomic(stateFile, state).catch(() => {})
+        return state
+      } finally {
+        running = false
+      }
+    })()
+    pending = task
     try {
-      const profileContext = /** @type {ProfileContext | undefined} */ (ctx.get('profileContext'))
-      if (!profileContext?.dir || !profileContext?.installAnchor) {
-        throw new Error('当前会话没有 profile 上下文，无法读取已安装版本')
-      }
-      state = await runCheck({ profileContext })
-      failures = 0
-      nextAt = Date.now() + intervalMs()
-      await writeJsonAtomic(stateFile, { ...state, failures, nextCheckAt: new Date(nextAt).toISOString() })
-      return state
-    } catch (/** @type {any} */ error) {
-      failures += 1
-      nextAt = Date.now() + Math.min(3600_000 * 2 ** failures, MAX_BACKOFF_MS)
-      state = {
-        ...(state ?? {}),
-        schemaVersion: 1,
-        checkedAt: state?.checkedAt ?? new Date().toISOString(),
-        error: String(error?.message ?? error),
-        failures,
-        nextCheckAt: new Date(nextAt).toISOString(),
-      }
-      await writeJsonAtomic(stateFile, state).catch(() => {})
-      return state
+      return await task
     } finally {
-      running = false
+      if (pending === task) pending = undefined
     }
   }
 

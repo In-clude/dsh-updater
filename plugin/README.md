@@ -37,6 +37,7 @@ dsh plugin --profile web add dsh-update-plugin
 | `output.js` | 两边 | 子进程输出解码（Windows 下 PowerShell 按 GBK 输出） |
 | `types.js` | 不加载 | 共享 JSDoc 类型：job 描述、升级状态、检查结果 |
 | `test/client.test.mjs` | 离线测试 | 配置表单的 slot 契约、字段/渲染/换算断言（不依赖浏览器与 react 包） |
+| `test/check-race.test.mjs` | 离线测试 | 后台检查进行中时，`/update --refresh` 复用同一个 Promise 并返回新结果 |
 
 `client.js` 是宿主直接提供的已构建客户端 bundle（`window.__ModuleLoader__` 惰性 factory），没有构建步骤；
 字段清单和取值范围要和 `index.js` 的 `Config` 手工保持一致，`npm run test:client` 会校验两者对齐。
@@ -52,6 +53,9 @@ npm run typecheck
 
 # 配置表单的离线测试：slot 契约、字段与 Config 对齐、渲染与保存/校验换算
 npm run test:client
+
+# 宿主侧检查的并发回归：--refresh 撞上后台检查时等待并拿到新结果
+npm run test:host
 
 # 语法检查
 node --check index.js; node --check checker.js; node --check worker.js; node --check scheduler.js; node --check client.js

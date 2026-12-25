@@ -63,6 +63,9 @@ node --check plugin/client.js
 # 配置表单的离线契约测试（slot key、字段与 Config 对齐、渲染、保存/校验换算）
 npm --prefix plugin run test:client
 
+# 宿主侧检查的并发回归（后台检查进行中时 /update --refresh 必须等到新结果）
+npm --prefix plugin run test:host
+
 # 插件自带引擎副本与仓库根是否一致（改过引擎后跑 sync-engine，提交前跑这个）
 npm --prefix plugin run check-engine
 ```
@@ -96,7 +99,7 @@ npm --prefix plugin run check-engine
 
 | 工作流 | 触发 | 做什么 |
 |---|---|---|
-| `.github/workflows/ci.yml` | push 到 `main`、PR | 插件的 `typecheck` / 配置表单契约测试 / 引擎副本一致性 / JS 语法；Ubuntu 上检查 bash 语法；Windows 上检查 PowerShell 5.1 与 7 语法、`Update-Dsh.ps1` 的 UTF-8 BOM、`.cmd` 纯 ASCII |
+| `.github/workflows/ci.yml` | push 到 `main`、PR | 插件的 `typecheck` / 配置表单契约测试 / 宿主侧检查并发回归 / 引擎副本一致性 / JS 语法；Ubuntu 上检查 bash 语法；Windows 上检查 PowerShell 5.1 与 7 语法、`Update-Dsh.ps1` 的 UTF-8 BOM、`.cmd` 纯 ASCII |
 | `.github/workflows/release.yml` | 发布 GitHub Release（或在 Actions 里手动 Run workflow） | 把 `plugin/package.json` 的当前版本 `npm stage publish` 到 npm，等维护者用 2FA 批准 |
 
 #### 一次性配置（npm Trusted Publisher）

@@ -40,6 +40,9 @@ jobs:
       - name: Config form contract test
         run: npm run test:client
 
+      - name: Host check concurrency test
+        run: npm run test:host
+
       - name: Engine copy matches repository root
         run: npm run check-engine
 
@@ -48,7 +51,7 @@ jobs:
           set -euo pipefail
           for file in \
             index.js client.js checker.js worker.js scheduler.js output.js types.js \
-            prepack.mjs test/client.test.mjs
+            prepack.mjs test/client.test.mjs test/check-race.test.mjs
           do
             node --check "$file"
           done
