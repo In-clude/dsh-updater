@@ -8,6 +8,10 @@ A DSH plugin (bundle) that checks for and performs dsh updates. The npm package 
 - `/update` checks for new versions of the core and the current profile's plugins; `/update apply` quits
   dsh, lets a scheduled task run the upgrade, and restarts automatically (`--no-quit` only queues the job:
   it neither quits nor restarts).
+- When a background check finds a newer dsh core, an open DSH Web page shows a floating card in the top
+  right: "Later" hides it for 24 hours, and "Upgrade core…" — after a second confirmation — upgrades only
+  the core through the existing `/update apply` preview, worker, and exit/relaunch pipeline. Switch it off
+  with `notifyCoreUpdate`; it is visible only while a Web page is open.
 - The plugin page (**Plugins → Installed → dsh-update-plugin**, the bundle page) has a configuration form
   for periodic checks, upgrade scope, quit/restart behavior, and execution details; saving takes effect
   immediately.
@@ -40,8 +44,8 @@ verify (**in a new session, send a message first** — see the usage note above)
 
 | File | Runs in | Responsibility |
 |---|---|---|
-| `index.js` | dsh process | Commands, periodic checks, queueing the worker, requesting quit |
-| `client.js` | Browser (Web profile) | Configuration form on the bundle page: reads/writes the `dsh-updater` entry through `ctx.remote.settings` |
+| `index.js` | dsh process | Commands, periodic checks, update-notice state/upgrade routes, queueing the worker, requesting quit |
+| `client.js` | Browser (Web profile) | Configuration form on the bundle page (reads/writes the `dsh-updater` entry through `ctx.remote.settings`) and the `shell.overlay` core-update notice |
 | `checker.js` | Both | Version reading, registry queries, status file |
 | `worker.js` | Scheduled task (out of process) | Waits for dsh to exit, runs the engine, restarts dsh |
 | `scheduler.js` | dsh process | schtasks register/start/delete |
@@ -49,6 +53,7 @@ verify (**in a new session, send a message first** — see the usage note above)
 | `types.js` | Not loaded | Shared JSDoc types: job description, upgrade status, check result |
 | `test/client.test.mjs` | Offline test | Slot contract for the config form, field/render/conversion assertions (no browser or React packages needed) |
 | `test/check-race.test.mjs` | Offline test | While a background check is running, `/update --refresh` reuses the same promise and returns the fresh result |
+| `test/notice.test.mjs` | Offline test | Core-update decision, owner-only routes, rejected upgrade requests, and no false notice from stale state after upgrading |
 
 `client.js` is a prebuilt client bundle served directly by the host (`window.__ModuleLoader__` lazy
 factory) and has no build step. Its field list and value ranges must be kept in sync with `Config` in
@@ -68,6 +73,9 @@ npm run test:client
 
 # Host-side check concurrency regression: --refresh waits for the running check and gets its result
 npm run test:host
+
+# Host-side update notice tests: owner routes, version decision, and no-side-effect rejections
+npm run test:notice
 
 # Syntax check
 node --check index.js; node --check checker.js; node --check worker.js; node --check scheduler.js; node --check client.js

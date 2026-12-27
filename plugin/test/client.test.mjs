@@ -164,6 +164,7 @@ const pkg = JSON.parse(readFileSync(join(here, 'package.json'), 'utf8'))
 const VALUES = {
   autoCheck: true,
   intervalHours: 6,
+  notifyCoreUpdate: true,
   scope: 'All',
   profiles: [],
   autoQuit: true,
@@ -211,7 +212,7 @@ function makeRemote(options = {}) {
 function applyWith(remoteService) {
   const effects = []
   const slots = []
-  let injectedName = ''
+  const injectedNames = []
   const ctx = {
     remote: remoteService,
     get: (name) => {
@@ -222,19 +223,23 @@ function applyWith(remoteService) {
     inject: () => {},
     effect: (fn) => { effects.push(fn()) },
     slots: {
-      inject: (name, register) => { injectedName = name; register() },
+      inject: (name, register) => { injectedNames.push(name); register() },
       register: (options, component) => { slots.push({ options, component }); return () => {} },
     },
   }
   plugin.apply(ctx)
-  return { effects, slots, injectedName }
+  return { effects, slots, injectedNames }
 }
 
 const main = makeRemote()
 const applied = applyWith(main.remote)
-check('slot 名 = plugins.bundle.config', applied.injectedName === 'plugins.bundle.config', applied.injectedName)
-check('注册一次配置页', applied.slots.length === 1, String(applied.slots.length))
-const slot = applied.slots[0]
+check('配置页 slot 仍注入在 plugins.bundle.config', applied.injectedNames.includes('plugins.bundle.config'), JSON.stringify(applied.injectedNames))
+check('更新提醒 slot 注入在 shell.overlay', applied.injectedNames.includes('shell.overlay'), JSON.stringify(applied.injectedNames))
+check('注册配置页和浮层两个 slot', applied.slots.length === 2, String(applied.slots.length))
+const slot = applied.slots.find((item) => item.options.name === 'plugins.bundle.config')
+const noticeSlot = applied.slots.find((item) => item.options.name === 'shell.overlay')
+check('配置页 slot 存在', slot !== undefined)
+check('浮层 slot id 独立', noticeSlot?.options.id === 'dsh-updater.core-notice', JSON.stringify(noticeSlot?.options))
 check('slot name 正确', slot.options.name === 'plugins.bundle.config', slot.options.name)
 check('slot key = 组合包名', slot.options.key === pkg.name, `${slot.options.key} vs ${pkg.name}`)
 check('package.json 声明 dsh.client.platform=web', pkg.dsh?.client?.platform === 'web', JSON.stringify(pkg.dsh))
@@ -394,7 +399,12 @@ const summary = slot.component({ view: 'summary' })
 check('summary 返回一句话', typeof summary === 'string' && summary.includes('保存后立即生效'), String(summary))
 
 // ---- 表单换算 -------------------------------------------------------------
-const { buildOps, resetOps, displayValue, stateFromDescribe, stateFromView, FIELDS, GROUPS } = plugin.helpers
+const {
+  buildOps, resetOps, displayValue, stateFromDescribe, stateFromView, FIELDS, GROUPS,
+  initialNoticeView, nextNoticeView, readNoticeSnooze, writeNoticeSnooze,
+} = plugin.helpers
+
+check('浮层 slot 使用 UpdateNotice 组件', noticeSlot?.component === plugin.helpers.UpdateNotice)
 
 const clean = buildOps(null, VALUES)
 check('未改动的表单没有操作', clean.ops.length === 0 && clean.invalid.length === 0, JSON.stringify(clean))
@@ -421,6 +431,49 @@ check('describe → ready 状态', described.status === 'ready' && described.rev
 check('describe 缺条目 → unavailable', stateFromDescribe({ writable: true, namespaces: [] }).status === 'unavailable')
 const refreshed = stateFromView({ ns: 'dsh-updater', value: { ...VALUES, intervalHours: 12 }, revision: 8 }, described)
 check('mutate 视图 → 新值并保留写权限', refreshed.status === 'ready' && refreshed.revision === 8 && refreshed.value.intervalHours === 12 && refreshed.writable === true, JSON.stringify(refreshed))
+
+// ---- 本体更新浮层：状态合并与「稍后」 -----------------------------------
+{
+  const empty = initialNoticeView()
+  check('通知初始无数据', empty.data === null && empty.confirming === false && empty.busy === false && empty.result === null && empty.hidden === null)
+
+  const okPayload = {
+    schemaVersion: 1, enabled: true, status: 'ok', available: true,
+    current: '0.3.0-rc.5', latest: '0.3.0-rc.6', checkedAt: '2026-12-27T00:00:00.000Z',
+  }
+  const shown = nextNoticeView(empty, okPayload)
+  check('可用更新进入浮层', shown.data?.current === '0.3.0-rc.5' && shown.data?.latest === '0.3.0-rc.6', JSON.stringify(shown))
+  check('提醒指纹由当前与最新版本组成', shown.data?.fingerprint === '0.3.0-rc.5→0.3.0-rc.6', shown.data?.fingerprint)
+
+  const confirming = { ...shown, confirming: true, result: { ok: false, text: '上次失败' } }
+  const same = nextNoticeView(confirming, okPayload)
+  check('同版本轮询保留确认态/结果', same.confirming === true && same.result?.text === '上次失败', JSON.stringify(same))
+  const newer = nextNoticeView(confirming, { ...okPayload, latest: '0.3.0-rc.7' })
+  check('新版本重置确认态和结果', newer.confirming === false && newer.result === null && newer.data?.latest === '0.3.0-rc.7', JSON.stringify(newer))
+  check('新版本重置本页隐藏标记', nextNoticeView({ ...newer, hidden: 'old' }, { ...okPayload, latest: '0.3.0-rc.8' }).hidden === null)
+  check('不可用时收起浮层', nextNoticeView(newer, { ...okPayload, latest: '0.3.0-rc.7', available: false }).data === null)
+  check('配置关闭时收起浮层', nextNoticeView(newer, { ...okPayload, enabled: false }).data === null)
+  const failed = nextNoticeView(newer, { ...okPayload, status: 'failed', available: false })
+  check('检查失败时保留已显示浮层', failed.data?.latest === '0.3.0-rc.7', JSON.stringify(failed))
+  check('畸形负载不改变浮层', nextNoticeView(newer, null).data?.latest === '0.3.0-rc.7')
+}
+{
+  const memory = new Map()
+  const storage = {
+    getItem: (key) => (memory.has(key) ? memory.get(key) : null),
+    setItem: (key, value) => { memory.set(key, String(value)) },
+  }
+  const now = 1_000_000
+  check('未写入时未静默', readNoticeSnooze(storage, 'a→b', now) === false)
+  writeNoticeSnooze(storage, 'a→b', now)
+  check('写入后同版本 24 小时内静默', readNoticeSnooze(storage, 'a→b', now + 1) === true)
+  check('静默过期后恢复提醒', readNoticeSnooze(storage, 'a→b', now + 24 * 3600_000) === false)
+  check('新版本不受旧静默影响', readNoticeSnooze(storage, 'a→c', now + 1) === false)
+  check('坏 JSON 不会导致异常', readNoticeSnooze({ getItem: () => '{bad' }, 'a→b', now) === false)
+  check('storage.setItem 抛错时静默吞掉', (() => {
+    try { writeNoticeSnooze({ setItem: () => { throw new Error('quota') } }, 'a→b', now); return true } catch { return false }
+  })())
+}
 
 // ---- 字段清单与 index.js 的 Config 对齐 -----------------------------------
 const indexSource = readFileSync(join(here, 'index.js'), 'utf8')

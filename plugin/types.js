@@ -99,6 +99,7 @@
  * @typedef {object} PluginConfig
  * @property {boolean | VolatileValue<boolean>} [autoCheck]
  * @property {number | VolatileValue<number>} [intervalHours]
+ * @property {boolean | VolatileValue<boolean>} [notifyCoreUpdate]
  * @property {boolean | VolatileValue<boolean>} [autoQuit]
  * @property {number | VolatileValue<number>} [quitDelaySeconds]
  * @property {UpdateScope | VolatileValue<UpdateScope>} [scope]
@@ -145,6 +146,7 @@
  * @property {(callback: () => void, ms: number) => void} timeout
  * @property {(callback: () => void | Promise<void>, ms: number) => void} interval
  * @property {(event: string, callback: () => void) => void} on
+ * @property {(deps: string[], callback: (scope: any) => void) => void} inject 可选服务作用域
  */
 
 export {}

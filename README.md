@@ -105,6 +105,8 @@ npm --prefix plugin run check-engine   # 只比对，不一致时退出码 1
 
 安装完成后，在 DSH 的输入框里输入 `/update` 并发送，就能看到本体与各 profile 插件是否有新版本，以及上次升级的结果、备份目录和日志位置（见下图）。确认有更新后输入 `/update apply`，默认会自动退出 DSH、在后台完成升级并重启；其余子命令见下方「命令」。
 
+**0.1.8 起**，后台检查发现 dsh 本体有更新时，已打开的 DSH 页面右上角会显示浮层卡片（当前版本 → 最新版本）：可「稍后」24 小时内不再提醒，也可在二次确认后「升级本体…」——只升级 dsh 本体，仍走现有的完整预览、计划任务 worker 与退出/重启流程。浮层只在 Web 页面打开时可见；可在插件配置页的「更新提醒」里关闭 `notifyCoreUpdate`。
+
 <p align="center">
   <img src="./assets/plugin-usage.png" alt="在 DSH 输入框输入 /update 后显示的更新检查结果" />
 </p>
@@ -129,6 +131,7 @@ npm --prefix plugin run check-engine   # 只比对，不一致时退出码 1
 | 字段 | 默认 | 说明 |
 |---|---|---|
 | `autoCheck` / `intervalHours` | 开 / 6 小时 | 启动后 20 秒首检，之后按间隔检查 |
+| `notifyCoreUpdate` | 开 | 发现 dsh 本体新版本时在 DSH Web 页面显示浮层；仅页面打开时可见 |
 | `scope` / `profiles` | `All` / 空 | 升级范围；空表示由引擎自动发现 profile |
 | `autoQuit` / `quitDelaySeconds` | 开 / 5 秒 | apply 后是否自动退出 DSH、退出前倒计时 |
 | `autoRelaunch` / `relaunchArgs` | 开 / 空 | 升级后是否重启 DSH，以及附加参数 |
@@ -483,6 +486,10 @@ Linux（crontab，每天 12:00）：
 
 ## 更新日志
 
+- **插件 0.1.8**：新增 DSH 本体新版本的应用内浮层提醒——后台检查发现本体有更新时，在已经打开的
+  DSH Web 页面右上角显示当前 → 最新版本；「稍后」24 小时内不再提醒（本浏览器），「升级本体…」
+  经二次确认后走现有 `/update apply` 链路且只更新本体。用公开的 `shell.overlay` 插槽和 owner 同源
+  路由实现，不新增通知服务；插件页增加 `notifyCoreUpdate` 开关，默认开启。仅在页面打开时提示。
 - **插件 0.1.7**：修复 `/update --refresh` 撞上进行中的自动检查时直接返回旧缓存的问题——现在会复用并
   等待同一个检查 Promise，拿到刷新后的结果（此前升级并重启后立刻 `/update --refresh` 仍显示旧版本，
   看起来像没升级成功）。

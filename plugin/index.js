@@ -12,6 +12,7 @@ import { promisify } from 'node:util'
 import {
   CHECK_CACHE_MS,
   checkStateFile,
+  coreUpdateNotice,
   isFresh,
   readCheckState,
   readJson,
@@ -30,6 +31,7 @@ import { decodeOutput, PWSH_ARGUMENTS, buildPwshCommand } from './output.js'
 /** @typedef {import('./types.js').PluginConfig} PluginConfig */
 /** @typedef {import('./types.js').PluginContext} PluginContext */
 /** @typedef {import('./types.js').ProfileContext} ProfileContext */
+/** @typedef {import('./types.js').UpdateScope} UpdateScope */
 /** @typedef {import('./types.js').UpgradeStatus} UpgradeStatus */
 
 /**
@@ -56,6 +58,12 @@ const FIRST_DELAY_MS = 20_000
 const TICK_MS = 60_000
 /** 失败退避上限。 */
 const MAX_BACKOFF_MS = 12 * 3600_000
+/** 客户端轮询的更新提醒状态接口。 */
+const NOTICE_PATH = '/dsh-updater/notice'
+/** 浮层卡片确认后的「仅本体」升级接口。 */
+const CORE_UPGRADE_PATH = '/dsh-updater/core-upgrade'
+/** 升级请求体上限。 */
+const REQUEST_BODY_LIMIT = 64 * 1024
 
 /** @type {typeof import('@deepseek-ai/schemastery').default | undefined} */
 let z
@@ -72,6 +80,7 @@ export const Config = z
   ? z.object({
     autoCheck: z.boolean().default(true).volatile(),
     intervalHours: z.number().min(1).max(168).default(6).step(1).volatile(),
+    notifyCoreUpdate: z.boolean().default(true).volatile(),
     autoQuit: z.boolean().default(true).volatile(),
     quitDelaySeconds: z.number().min(0).max(60).default(5).step(1).volatile(),
     scope: z.union(['All', 'Core', 'Plugins']).default('All').volatile(),
@@ -83,6 +92,51 @@ export const Config = z
     keepBackups: z.number().min(1).max(30).default(5).step(1).volatile(),
   })
   : undefined
+
+/**
+ * 写 JSON 响应（路由必须始终带 no-store）。
+ * @param {any} res
+ * @param {number} status
+ * @param {unknown} value
+ */
+function sendJson(res, status, value) {
+  res.statusCode = status
+  res.setHeader('content-type', 'application/json; charset=utf-8')
+  res.setHeader('cache-control', 'no-store')
+  res.end(`${JSON.stringify(value)}\n`)
+}
+
+/**
+ * 读取并解析 JSON 请求体；超过上限即拒绝。
+ * @param {any} req
+ * @returns {Promise<unknown>}
+ */
+async function readJsonBody(req) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+    size += data.length
+    if (size > REQUEST_BODY_LIMIT) throw new Error('请求体过大')
+    chunks.push(data)
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+}
+
+/**
+ * 浏览器发起的写请求若带 Origin，必须与 Host 同源；没有 Origin 的本地调用仍受 owner 鉴权约束。
+ * @param {any} req
+ * @returns {boolean}
+ */
+function isSameOrigin(req) {
+  const origin = req.headers?.origin
+  if (origin === undefined) return true
+  try {
+    return new URL(String(origin)).host.toLowerCase() === String(req.headers?.host ?? '').toLowerCase()
+  } catch {
+    return false
+  }
+}
 
 /**
  * 读取配置值：volatile 字段是 `.get()` 包装，schema 不可用时是原始值。
@@ -234,6 +288,18 @@ export function apply(ctx, config) {
   }
 
   /**
+   * 当前正在运行的 dsh 本体版本。检查文件里的 core.current 在升级重启后可能过期，
+   * 所以提醒用这里的实时值，而不是直接信旧状态。
+   * @returns {Promise<string | undefined>}
+   */
+  async function installedCoreVersion() {
+    const profileContext = /** @type {ProfileContext | undefined} */ (ctx.get('profileContext'))
+    if (!profileContext?.installAnchor) return undefined
+    const manifest = /** @type {{ version?: unknown } | undefined} */ (await readJson(profileContext.installAnchor))
+    return typeof manifest?.version === 'string' && manifest.version !== '' ? manifest.version : undefined
+  }
+
+  /**
    * 轻量检查；`force` 忽略缓存。
    * 检查进行中时返回同一个 Promise，避免 `--refresh` 撞上后台检查时拿到旧缓存。
    * @param {{ force?: boolean }} [options]
@@ -313,19 +379,19 @@ export function apply(ctx, config) {
 
   /**
    * 组装 worker 的 job 描述；`relaunch` 为 false 时 worker 升级完不会重启 dsh。
-   * @param {{ engine: string, rollback: boolean, rollbackId?: string, relaunch: boolean }} options
+   * @param {{ engine: string, rollback: boolean, rollbackId?: string, relaunch: boolean, scope?: UpdateScope }} options
    * @returns {Promise<Job>}
    */
-  async function createJob({ engine, rollback, rollbackId, relaunch }) {
+  async function createJob({ engine, rollback, rollbackId, relaunch, scope }) {
     const when = stamp()
     const taskName = `DSH-AutoUpdate-${when}`
     const jobFile = join(logsDir, `auto-update-${when}.job.json`)
-    const scope = read(config?.scope, 'All')
+    const chosenScope = scope ?? read(config?.scope, 'All')
     const profiles = read(config?.profiles, []) ?? []
     const profileContext = /** @type {ProfileContext | undefined} */ (ctx.get('profileContext'))
     const updaterArgs = rollback
       ? ['-Rollback', '-Yes', ...(rollbackId ? ['-RollbackId', rollbackId] : [])]
-      : ['-Scope', scope, '-Yes', ...(profiles.length > 0 ? ['-Profile', profiles.join(',')] : [])]
+      : ['-Scope', chosenScope, '-Yes', ...(profiles.length > 0 ? ['-Profile', profiles.join(',')] : [])]
 
     /** @type {Job} */
     const job = {
@@ -370,10 +436,10 @@ export function apply(ctx, config) {
 
   /**
    * 排一次升级（update 或 rollback），并请求 dsh 优雅退出。
-   * @param {{ rollback: boolean, rollbackId?: string, quit?: boolean }} options
+   * @param {{ rollback: boolean, rollbackId?: string, quit?: boolean, scope?: UpdateScope }} options
    * @returns {Promise<CommandResult>}
    */
-  async function enqueue({ rollback, rollbackId, quit }) {
+  async function enqueue({ rollback, rollbackId, quit, scope }) {
     assertSupportedPlatform()
 
     const existing = /** @type {UpgradeStatus | undefined} */ (await readJson(upgradeStatusFile))
@@ -394,7 +460,7 @@ export function apply(ctx, config) {
 
     let plan = ''
     if (!rollback) {
-      const preview = await runPreview(engine, read(config?.scope, 'All'))
+      const preview = await runPreview(engine, scope ?? read(config?.scope, 'All'))
       if (!preview.ok) {
         return { kind: 'error', text: `预览失败，未执行升级：\n${preview.error}` }
       }
@@ -408,7 +474,7 @@ export function apply(ctx, config) {
     const autoRelaunch = quit !== false && Boolean(read(config?.autoRelaunch, true))
     const delay = Math.max(0, Number(read(config?.quitDelaySeconds, 5)) || 0)
 
-    const job = await createJob({ engine, rollback, rollbackId, relaunch: autoRelaunch })
+    const job = await createJob({ engine, rollback, rollbackId, relaunch: autoRelaunch, scope })
     const commandLine = buildCommandLine({
       nodeExe: process.execPath,
       workerScript: job.workerScript,
@@ -475,6 +541,114 @@ export function apply(ctx, config) {
     }
     return { kind: 'success', text: lines.join('\n') }
   }
+
+  /**
+   * `GET /dsh-updater/notice`：给 Web 页面轮询的本体更新状态，不触发检查、不写文件。
+   * `installed` 读当前安装锚点，避免升级重启后的旧检查文件误报。
+   * @param {any} req
+   * @param {any} res
+   * @param {any} [peer]
+   */
+  async function handleNotice(req, res, peer) {
+    if (peer?.principal?.kind !== 'owner') {
+      sendJson(res, 403, { code: 'forbidden', message: 'owner access required' })
+      return
+    }
+    if (req.method !== 'GET') {
+      res.setHeader('allow', 'GET')
+      sendJson(res, 405, { code: 'method-not-allowed', message: 'GET required' })
+      return
+    }
+    try {
+      const enabled = read(config?.notifyCoreUpdate, true) !== false
+      const currentState = await hydrate()
+      const installed = await installedCoreVersion()
+      const info = coreUpdateNotice(currentState, installed)
+      sendJson(res, 200, {
+        schemaVersion: 1,
+        enabled,
+        status: currentState?.error ? 'failed' : 'ok',
+        available: enabled && Boolean(info),
+        current: info?.current ?? installed ?? null,
+        latest: info?.latest ?? (typeof currentState?.core?.latest === 'string' ? currentState.core.latest : null),
+        checkedAt: currentState?.checkedAt ?? null,
+      })
+    } catch (/** @type {any} */ error) {
+      sendJson(res, 500, { code: 'dsh-updater/notice-failed', message: String(error?.message ?? error) })
+    }
+  }
+
+  /**
+   * `POST /dsh-updater/core-upgrade`：浮层卡片确认后只升级本体。
+   * 仍然走现有 enqueue：完整预览 → 计划任务 worker → 退出/重启；不新建升级实现。
+   * @param {any} req
+   * @param {any} res
+   * @param {any} [peer]
+   */
+  async function handleCoreUpgrade(req, res, peer) {
+    if (peer?.principal?.kind !== 'owner') {
+      sendJson(res, 403, { code: 'forbidden', message: 'owner access required' })
+      return
+    }
+    if (req.method !== 'POST') {
+      res.setHeader('allow', 'POST')
+      sendJson(res, 405, { code: 'method-not-allowed', message: 'POST required' })
+      return
+    }
+    const contentType = String(req.headers?.['content-type'] ?? '').split(';', 1)[0]?.trim().toLowerCase()
+    if (contentType !== 'application/json') {
+      sendJson(res, 415, { code: 'unsupported-media-type', message: 'content-type must be application/json' })
+      return
+    }
+    if (!isSameOrigin(req)) {
+      sendJson(res, 403, { code: 'cross-origin-forbidden', message: 'same-origin request required' })
+      return
+    }
+    let body
+    try {
+      body = /** @type {{ expectedLatest?: unknown } | null} */ (await readJsonBody(req))
+    } catch (/** @type {any} */ error) {
+      sendJson(res, 400, { code: 'bad-request', message: `请求体不是有效的 JSON：${String(error?.message ?? error)}` })
+      return
+    }
+    const expectedLatest = body?.expectedLatest
+    if (typeof expectedLatest !== 'string' || expectedLatest === '') {
+      sendJson(res, 400, { code: 'bad-request', message: 'expectedLatest is required' })
+      return
+    }
+    try {
+      const currentState = await hydrate()
+      const installed = await installedCoreVersion()
+      const info = coreUpdateNotice(currentState, installed)
+      if (!info || info.latest !== expectedLatest) {
+        sendJson(res, 409, {
+          code: 'dsh-updater/version-changed',
+          message: '版本状态已变化，请等待下一次检查后再试。',
+          current: info?.current ?? installed ?? null,
+          latest: info?.latest ?? null,
+        })
+        return
+      }
+      sendJson(res, 200, await enqueue({ rollback: false, quit: true, scope: 'Core' }))
+    } catch (/** @type {any} */ error) {
+      sendJson(res, 500, { kind: 'error', text: `升级失败：${String(error?.message ?? error)}` })
+    }
+  }
+
+  ctx.inject(['webServer'], (webCtx) => {
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: NOTICE_PATH,
+      auth: 'required',
+      handler: handleNotice,
+    }), 'dsh-updater: notice route')
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: CORE_UPGRADE_PATH,
+      auth: 'required',
+      handler: handleCoreUpgrade,
+    }), 'dsh-updater: core upgrade route')
+  })
 
   ctx.interval(async () => {
     if (!autoCheckEnabled() || running || Date.now() < nextAt) return

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DSH 更新检查",
-    "description": "检查并升级 dsh 本体与 profile 插件：/update 预览可用版本，/update apply 退出后由计划任务托管升级并自动重启；插件页可改定时检查、升级范围与退出/重启行为。"
+    "description": "检查并升级 dsh 本体与 profile 插件：/update 预览可用版本，/update apply 退出后由计划任务托管升级并自动重启；插件页可改定时检查、升级范围与退出/重启行为。发现本体新版本时会在 DSH 页面显示更新浮层。"
   }
 }

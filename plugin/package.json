@@ -1,6 +1,6 @@
 {
   "name": "dsh-update-plugin",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "type": "module",
   "description": "DSH 插件：在 DSH 内用 /update 检查并升级 dsh 本体与 profile 插件（Windows，计划任务托管，升级后自动退出与重启）",
   "license": "MIT",
@@ -45,7 +45,8 @@
     "check-engine": "node prepack.mjs --check",
     "typecheck": "tsc -p tsconfig.json",
     "test:client": "node test/client.test.mjs",
-    "test:host": "node test/check-race.test.mjs"
+    "test:host": "node test/check-race.test.mjs",
+    "test:notice": "node test/notice.test.mjs"
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org",

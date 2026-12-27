@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DSH update check",
-    "description": "Checks and upgrades the DeepSeek Harness and profile plugins: /update previews, /update apply upgrades after DSH exits and relaunches it; the plugin page configures the schedule, scope, and exit/relaunch behavior."
+    "description": "Checks and upgrades the DeepSeek Harness and profile plugins: /update previews, /update apply upgrades after DSH exits and relaunches it; the plugin page configures the schedule, scope, exit/relaunch behavior, and the in-page notice for new harness versions."
   }
 }

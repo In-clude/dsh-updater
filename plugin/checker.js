@@ -99,6 +99,26 @@ export async function readCheckState(home) {
 }
 
 /**
+ * 从最近一次检查结果和当前实际安装版本判断是否应提示本体更新。
+ *
+ * `installedCurrent` 由调用方读取当前安装锚点得到，而不是信任检查文件里的
+ * `core.current`：升级并重启后旧状态文件仍会短暂存在，不能因此误报。
+ * 检查失败时也不提示，等下一次成功结果。
+ *
+ * @param {CheckState | undefined} state
+ * @param {string | undefined} installedCurrent
+ * @returns {{ current: string, latest: string } | undefined}
+ */
+export function coreUpdateNotice(state, installedCurrent) {
+  if (!state || state.error) return undefined
+  const latest = state.core?.latest
+  if (typeof installedCurrent !== 'string' || installedCurrent === '') return undefined
+  if (typeof latest !== 'string' || latest === '') return undefined
+  if (latest === installedCurrent) return undefined
+  return { current: installedCurrent, latest }
+}
+
+/**
  * 判断状态是否仍然新鲜（无错误且未过期）。
  * @param {CheckState | undefined} state
  * @param {number} [now]

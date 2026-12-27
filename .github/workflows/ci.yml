@@ -43,6 +43,9 @@ jobs:
       - name: Host check concurrency test
         run: npm run test:host
 
+      - name: Host update notice test
+        run: npm run test:notice
+
       - name: Engine copy matches repository root
         run: npm run check-engine
 
@@ -51,7 +54,7 @@ jobs:
           set -euo pipefail
           for file in \
             index.js client.js checker.js worker.js scheduler.js output.js types.js \
-            prepack.mjs test/client.test.mjs test/check-race.test.mjs
+            prepack.mjs test/client.test.mjs test/check-race.test.mjs test/notice.test.mjs
           do
             node --check "$file"
           done

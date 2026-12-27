@@ -109,6 +109,8 @@ npm --prefix plugin run check-engine   # compare only; exit code 1 when they dif
 
 After installation, type `/update` in the DSH input box and send it to see whether the core and your profile's plugins have new versions, along with the last upgrade's result, backup directory, and log path (see below). When updates are available, type `/update apply`: by default the plugin quits DSH, upgrades in the background, and restarts it automatically. See Commands below for the other subcommands.
 
+**Since 0.1.8**, when a background check finds a newer dsh core, an open DSH Web page shows a floating card in the top-right corner (current → latest version). You can choose "Later" to hide it for 24 hours, or "Upgrade core…" — after a second confirmation, it upgrades only the dsh core through the existing full preview, scheduled-task worker, and exit/relaunch flow. The card is visible only while a Web page is open; turn it off with `notifyCoreUpdate` under "Update notice" on the plugin configuration page.
+
 <p align="center">
   <img src="./assets/plugin-usage.png" alt="Update check results shown in DSH after sending /update in the input box" />
 </p>
@@ -135,6 +137,7 @@ DSH (the periodic check reschedules with the new interval).
 | Field | Default | Description |
 |---|---|---|
 | `autoCheck` / `intervalHours` | on / 6 hours | First check 20 seconds after startup, then every interval |
+| `notifyCoreUpdate` | on | Show an in-page floating notice when a newer dsh core is detected (only while a Web page is open) |
 | `scope` / `profiles` | `All` / empty | Upgrade scope; empty means the engine discovers profiles automatically |
 | `autoQuit` / `quitDelaySeconds` | on / 5 s | Whether to quit DSH after apply, and the countdown before quitting |
 | `autoRelaunch` / `relaunchArgs` | on / empty | Whether to restart DSH after upgrading, plus extra arguments |
@@ -533,6 +536,7 @@ Note: after automatic plugin updates, DSH has to restart before they fully take 
 
 ## Changelog
 
+- **Plugin 0.1.8**: added an in-page floating notice for new dsh core versions — when a background check finds a newer core, an already-open DSH Web page shows the current → latest version at the top right. "Later" hides it for 24 hours in that browser; "Upgrade core…" calls the existing `/update apply` pipeline and, after a second confirmation, upgrades only the core. Built on the public `shell.overlay` slot and an owner-only same-origin route, with a new `notifyCoreUpdate` switch (on by default). It appears only while a page is open.
 - **Plugin 0.1.7**: fixed `/update --refresh` returning the stale cache when it collided with the
   automatic check already in progress — it now reuses and awaits the same check promise and shows the
   fresh result (previously, right after upgrading and restarting, `/update --refresh` still listed the

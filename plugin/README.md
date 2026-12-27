@@ -5,6 +5,7 @@
 DSH 插件（bundle）：检查并执行 dsh 更新。发布到 npm 的包名是 `dsh-update-plugin`。
 
 - `/update` 检查本体与 profile 插件的可用新版本；`/update apply` 退出 dsh 后由计划任务托管升级并自动重启（`--no-quit` 只排队，不自动退出、也不自动重启）。
+- 后台检查发现 dsh 本体有更新时，打开的 DSH Web 页面右上角显示浮层卡片：可「稍后」24 小时，或在二次确认后「升级本体…」（只升级本体，仍走 `/update apply` 的完整预览、worker 与退出/重启链路）。可用配置项 `notifyCoreUpdate` 关闭；只在 Web 页面打开时可见。
 - 插件页（**Plugins → 已安装 → dsh-update-plugin** 的组合包页面）有配置表单：定时检查、升级范围、退出/重启方式与执行细节，保存即时生效。
 - 升级引擎在 `scripts/Update-Dsh.ps1`（插件目录自带，已提交；与仓库根的 `Update-Dsh.ps1` 是同一份），备份 / 兼容性校验 / 回滚都由它负责。改引擎后跑 `npm run sync-engine` 同步副本，`npm run check-engine` 校验两份一致。
 - 详细说明见 [docs/DETAIL.md](docs/DETAIL.md)。
@@ -29,8 +30,8 @@ dsh plugin --profile web add dsh-update-plugin
 
 | 文件 | 运行位置 | 职责 |
 |---|---|---|
-| `index.js` | dsh 进程内 | 命令、定时检查、排 worker、请求退出 |
-| `client.js` | 浏览器（Web profile） | 组合包页的配置表单：经 `ctx.remote.settings` 读写 `dsh-updater` 条目 |
+| `index.js` | dsh 进程内 | 命令、定时检查、更新提醒状态/升级路由、排 worker、请求退出 |
+| `client.js` | 浏览器（Web profile） | 组合包页的配置表单（经 `ctx.remote.settings` 读写 `dsh-updater` 条目）与 `shell.overlay` 的本体更新浮层 |
 | `checker.js` | 两边 | 版本读取、registry 查询、状态文件 |
 | `worker.js` | 计划任务（进程外） | 等 dsh 退出、跑引擎、重启 dsh |
 | `scheduler.js` | dsh 进程内 | schtasks 注册/启动/删除 |
@@ -38,6 +39,7 @@ dsh plugin --profile web add dsh-update-plugin
 | `types.js` | 不加载 | 共享 JSDoc 类型：job 描述、升级状态、检查结果 |
 | `test/client.test.mjs` | 离线测试 | 配置表单的 slot 契约、字段/渲染/换算断言（不依赖浏览器与 react 包） |
 | `test/check-race.test.mjs` | 离线测试 | 后台检查进行中时，`/update --refresh` 复用同一个 Promise 并返回新结果 |
+| `test/notice.test.mjs` | 离线测试 | 本体更新判定、owner 路由、拒绝分支与升级后旧缓存不误报 |
 
 `client.js` 是宿主直接提供的已构建客户端 bundle（`window.__ModuleLoader__` 惰性 factory），没有构建步骤；
 字段清单和取值范围要和 `index.js` 的 `Config` 手工保持一致，`npm run test:client` 会校验两者对齐。
@@ -56,6 +58,9 @@ npm run test:client
 
 # 宿主侧检查的并发回归：--refresh 撞上后台检查时等待并拿到新结果
 npm run test:host
+
+# 本体更新提醒的宿主侧测试：owner 路由、版本判定与无副作用的拒绝分支
+npm run test:notice
 
 # 语法检查
 node --check index.js; node --check checker.js; node --check worker.js; node --check scheduler.js; node --check client.js

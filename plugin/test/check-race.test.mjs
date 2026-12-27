@@ -59,12 +59,14 @@ try {
     interval() {},
     timeout(fn, ms) { timeouts.push({ fn, ms }) },
     on() {},
+    inject() {},
   }
 
   const { apply } = await import('../index.js')
   apply(ctx, {
     autoCheck: true,
     intervalHours: 6,
+    notifyCoreUpdate: true,
     autoQuit: true,
     quitDelaySeconds: 5,
     scope: 'All',

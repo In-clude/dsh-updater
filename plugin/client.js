@@ -90,11 +90,22 @@ moduleLoader.load({
     const NS = 'dsh-update-plugin'
     /** 样式表 id：重复加载时只注入一次。 */
     const STYLE_ID = 'dsh-update-plugin-config-style'
+    /** 宿主只读的本体更新提醒接口。 */
+    const NOTICE_URL = '/dsh-updater/notice'
+    /** 卡片确认后的仅本体升级接口。 */
+    const CORE_UPGRADE_URL = '/dsh-updater/core-upgrade'
+    /** 页面轮询周期；宿主自己的检查周期是小时级。 */
+    const NOTICE_POLL_MS = 30_000
+    /** 「稍后」的静默时长。 */
+    const NOTICE_SNOOZE_MS = 24 * 3600_000
+    /** 静默状态只存在当前浏览器。 */
+    const NOTICE_SNOOZE_KEY = 'dsh-updater.core-notice-snooze'
 
     /** @type {Record<string, string>} */
     const ZH = {
       summary: '定时检查、升级范围、退出与重启方式都可以在这里改，保存后立即生效。',
       'group.check': '定时检查',
+      'group.notice': '更新提醒',
       'group.scope': '升级范围',
       'group.quit': '退出与重启',
       'group.details': '执行细节',
@@ -102,6 +113,8 @@ moduleLoader.load({
       'hint.autoCheck': '启动 20 秒后首检，之后按间隔检查；关掉后只能用 /update 手动检查。',
       'field.intervalHours': '检查间隔',
       'hint.intervalHours': '1–168 小时。',
+      'field.notifyCoreUpdate': '有新版本时显示浮层提醒',
+      'hint.notifyCoreUpdate': '发现 dsh 本体新版本时，在页面右上角显示浮层卡片；只在 DSH 页面打开时可见。',
       'field.scope': '升级范围',
       'hint.scope': '全部 = 本体 + profile 插件；仍以引擎的完整预览与兼容性校验为准。',
       'scope.All': '全部（本体 + 插件）',
@@ -151,12 +164,27 @@ moduleLoader.load({
       'invalid.range': '{field} 必须在 {min}–{max} 之间。',
       'invalid.fields': '请先修正：{fields}。',
       note: '保存写入当前 profile 的 cordis.patch.yml；这些字段都是 volatile，保存后立即生效。',
+      'notice.title': 'DSH 有新版本',
+      'notice.body': '新版本 {latest} 可用（当前 {current}）。',
+      'notice.checkedAt': '检查于 {time}',
+      'notice.scopeNote': '只升级 dsh 本体；会先完整预览并校验兼容性。',
+      'notice.later': '稍后',
+      'notice.upgrade': '升级本体…',
+      'notice.confirm': '将先完整预览并校验兼容性，然后仅升级 dsh 本体、退出并重启 DSH。未保存的内容会中断。',
+      'notice.confirmUpgrade': '确认升级',
+      'notice.cancel': '取消',
+      'notice.busy': '正在预览升级计划…',
+      'notice.close': '关闭',
+      'notice.requestFailed': '升级请求失败：{message}',
+      'notice.upgradeDone': '升级已排队，请按提示保存工作。',
+      'notice.stale': '版本状态已变化，请等待下一次检查后再试。',
     }
 
     /** @type {Record<string, string>} */
     const EN = {
       summary: 'Change the check schedule, upgrade scope, and exit/relaunch behavior here; saved values apply immediately.',
       'group.check': 'Scheduled check',
+      'group.notice': 'Update notice',
       'group.scope': 'Upgrade scope',
       'group.quit': 'Exit and relaunch',
       'group.details': 'Execution details',
@@ -164,6 +192,8 @@ moduleLoader.load({
       'hint.autoCheck': 'First check 20 seconds after start, then every interval; when off, run /update yourself.',
       'field.intervalHours': 'Check interval',
       'hint.intervalHours': '1–168 hours.',
+      'field.notifyCoreUpdate': 'Show an in-page notice for new versions',
+      'hint.notifyCoreUpdate': 'Show a floating card at the top right when a newer dsh core is detected; visible only while a DSH page is open.',
       'field.scope': 'Upgrade scope',
       'hint.scope': 'All = harness + profile plugins; the engine still decides with its full preview and compatibility check.',
       'scope.All': 'Everything (harness + plugins)',
@@ -213,6 +243,20 @@ moduleLoader.load({
       'invalid.range': '{field} must be between {min} and {max}.',
       'invalid.fields': 'Fix these first: {fields}.',
       note: 'Saving writes the active profile\'s cordis.patch.yml; every field is volatile, so it applies immediately.',
+      'notice.title': 'A new DSH version is available',
+      'notice.body': 'Version {latest} is available (you have {current}).',
+      'notice.checkedAt': 'Checked at {time}',
+      'notice.scopeNote': 'Upgrades only the dsh core after a full preview and compatibility check.',
+      'notice.later': 'Later',
+      'notice.upgrade': 'Upgrade core…',
+      'notice.confirm': 'DSH will first run the full preview and compatibility check, then upgrade only the dsh core, exit, and relaunch. Unsaved content will be interrupted.',
+      'notice.confirmUpgrade': 'Confirm upgrade',
+      'notice.cancel': 'Cancel',
+      'notice.busy': 'Previewing the upgrade plan…',
+      'notice.close': 'Close',
+      'notice.requestFailed': 'Upgrade request failed: {message}',
+      'notice.upgradeDone': 'The upgrade is queued. Save your work as prompted.',
+      'notice.stale': 'The version state changed; wait for the next check and try again.',
     }
 
     /**
@@ -222,6 +266,7 @@ moduleLoader.load({
     const FIELDS = {
       autoCheck: { key: 'autoCheck', kind: 'bool' },
       intervalHours: { key: 'intervalHours', kind: 'number', min: 1, max: 168, step: 1, unit: 'unit.hours' },
+      notifyCoreUpdate: { key: 'notifyCoreUpdate', kind: 'bool' },
       scope: { key: 'scope', kind: 'select', options: ['All', 'Core', 'Plugins'] },
       profiles: { key: 'profiles', kind: 'list', separator: /[,\s]+/, joinWith: ', ', placeholder: 'placeholder.profiles' },
       autoQuit: { key: 'autoQuit', kind: 'bool' },
@@ -239,6 +284,7 @@ moduleLoader.load({
     /** @type {{ id: string, titleKey: string, fields: string[] }[]} */
     const GROUPS = [
       { id: 'check', titleKey: 'group.check', fields: ['autoCheck', 'intervalHours'] },
+      { id: 'notice', titleKey: 'group.notice', fields: ['notifyCoreUpdate'] },
       { id: 'scope', titleKey: 'group.scope', fields: ['scope', 'profiles'] },
       { id: 'quit', titleKey: 'group.quit', fields: ['autoQuit', 'quitDelaySeconds', 'autoRelaunch', 'relaunchArgs'] },
       { id: 'details', titleKey: 'group.details', fields: ['updaterRoot', 'waitTimeoutMinutes', 'keepBackups'] },
@@ -377,6 +423,280 @@ moduleLoader.load({
       return FIELD_LIST
         .filter(field => Object.prototype.hasOwnProperty.call(row, field.key))
         .map(field => /** @type {SettingsOp} */ ({ op: 'unset', path: [field.key] }))
+    }
+
+    // ---------------------------------------------------------------- 本体更新浮层
+
+    /**
+     * @typedef {object} NoticeData
+     * @property {string} current
+     * @property {string} latest
+     * @property {string} [checkedAt]
+     * @property {string} fingerprint
+     */
+
+    /**
+     * @typedef {object} NoticeView
+     * @property {NoticeData | null} data
+     * @property {boolean} confirming
+     * @property {boolean} busy
+     * @property {{ ok: boolean, text: string } | null} result
+     * @property {string | null} hidden
+     * @property {number} rev
+     */
+
+    /** @returns {NoticeView} */
+    function initialNoticeView() {
+      return { data: null, confirming: false, busy: false, result: null, hidden: null, rev: 0 }
+    }
+
+    /** @param {string | undefined} iso */
+    function formatNoticeTime(iso) {
+      const date = new Date(iso ?? '')
+      if (Number.isNaN(date.getTime())) return ''
+      /** @param {number} value */
+      const pad = value => String(value).padStart(2, '0')
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+    }
+
+    /** @returns {Storage | null} */
+    function noticeStorage() {
+      try {
+        return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null
+      } catch {
+        return null
+      }
+    }
+
+    /**
+     * @param {Storage | null} storage
+     * @param {string} fingerprint
+     * @param {number} [now]
+     * @returns {boolean}
+     */
+    function readNoticeSnooze(storage, fingerprint, now = Date.now()) {
+      if (!storage) return false
+      try {
+        const raw = storage.getItem(NOTICE_SNOOZE_KEY)
+        if (!raw) return false
+        const value = JSON.parse(raw)
+        return value !== null && typeof value === 'object'
+          && value.fingerprint === fingerprint
+          && typeof value.until === 'number'
+          && value.until > now
+      } catch {
+        return false
+      }
+    }
+
+    /**
+     * @param {Storage | null} storage
+     * @param {string} fingerprint
+     * @param {number} [now]
+     */
+    function writeNoticeSnooze(storage, fingerprint, now = Date.now()) {
+      if (!storage) return
+      try {
+        storage.setItem(NOTICE_SNOOZE_KEY, JSON.stringify({ fingerprint, until: now + NOTICE_SNOOZE_MS }))
+      } catch {
+        // 私密模式等拿不到存储时退化为只在本次渲染里隐藏，不会影响宿主检查。
+      }
+    }
+
+    /**
+     * 合并一次宿主轮询结果：status!='ok' 或数据畸形时保持原视图；其它情况以本次为准。
+     * @param {NoticeView} view
+     * @param {unknown} payload
+     * @returns {NoticeView}
+     */
+    function nextNoticeView(view, payload) {
+      if (payload === null || typeof payload !== 'object') return view
+      const value = /** @type {Record<string, unknown>} */ (payload)
+      if (value.enabled === false) {
+        return view.data === null && !view.confirming && !view.busy && view.result === null
+          ? view
+          : { ...view, data: null, confirming: false, busy: false, result: null, hidden: null }
+      }
+      if (value.status !== 'ok') return view
+      const current = typeof value.current === 'string' ? value.current : ''
+      const latest = typeof value.latest === 'string' ? value.latest : ''
+      if (value.available !== true || current === '' || latest === '') {
+        return view.data === null && !view.confirming && !view.busy && view.result === null
+          ? view
+          : { ...view, data: null, confirming: false, busy: false, result: null, hidden: null }
+      }
+      /** @type {NoticeData} */
+      const data = {
+        current,
+        latest,
+        ...(typeof value.checkedAt === 'string' ? { checkedAt: value.checkedAt } : {}),
+        fingerprint: `${current}→${latest}`,
+      }
+      if (view.data?.fingerprint === data.fingerprint) return { ...view, data }
+      return { data, confirming: false, busy: false, result: null, hidden: null, rev: view.rev }
+    }
+
+    /**
+     * 页面右上角的持续浮层卡片：有新版本才返回内容，不自动消失、不抢焦点。
+     * @returns {any}
+     */
+    function UpdateNotice() {
+      const stateHook = React.useState(initialNoticeView())
+      const view = stateHook[0]
+      const setView = stateHook[1]
+
+      React.useEffect(() => {
+        if (typeof window === 'undefined' || typeof window.fetch !== 'function') return
+        let alive = true
+        /** @type {number | undefined} */
+        let timer
+
+        /** @param {unknown} payload */
+        function receive(payload) {
+          setView((/** @type {NoticeView} */ previous) => nextNoticeView(previous, payload))
+        }
+
+        async function poll() {
+          try {
+            const response = await window.fetch(NOTICE_URL, {
+              credentials: 'same-origin',
+              cache: 'no-store',
+              headers: { accept: 'application/json' },
+            })
+            if (!response.ok) return
+            const payload = await response.json()
+            if (alive) receive(payload)
+          } catch {
+            // 网络/解析失败不催生额外提示；保留当前卡片，等下一次轮询。
+          }
+        }
+
+        function onVisibility() {
+          if (document.visibilityState === 'visible') void poll()
+        }
+        function onStorage(/** @type {StorageEvent} */ event) {
+          if (event.key !== NOTICE_SNOOZE_KEY) return
+          setView((/** @type {NoticeView} */ previous) => ({ ...previous, rev: previous.rev + 1 }))
+        }
+
+        void poll()
+        timer = window.setInterval(() => { void poll() }, NOTICE_POLL_MS)
+        if (typeof window.addEventListener === 'function') {
+          window.addEventListener('focus', poll)
+          window.addEventListener('storage', onStorage)
+        }
+        if (typeof document.addEventListener === 'function') {
+          document.addEventListener('visibilitychange', onVisibility)
+        }
+        return () => {
+          alive = false
+          window.clearInterval(timer)
+          if (typeof window.removeEventListener === 'function') {
+            window.removeEventListener('focus', poll)
+            window.removeEventListener('storage', onStorage)
+          }
+          if (typeof document.removeEventListener === 'function') {
+            document.removeEventListener('visibilitychange', onVisibility)
+          }
+        }
+      }, [])
+
+      const data = view.data
+      if (data === null) return null
+      const storage = noticeStorage()
+      if (view.hidden === data.fingerprint || readNoticeSnooze(storage, data.fingerprint, Date.now())) return null
+
+      function later() {
+        if (data === null) return
+        writeNoticeSnooze(storage, data.fingerprint, Date.now())
+        const persisted = readNoticeSnooze(storage, data.fingerprint, Date.now())
+        setView((/** @type {NoticeView} */ previous) => ({
+          ...previous,
+          confirming: false,
+          hidden: persisted ? null : data.fingerprint,
+          rev: previous.rev + 1,
+        }))
+      }
+
+      function startUpgrade() {
+        setView((/** @type {NoticeView} */ previous) => ({ ...previous, confirming: true, result: null }))
+      }
+
+      function cancelUpgrade() {
+        setView((/** @type {NoticeView} */ previous) => ({ ...previous, confirming: false }))
+      }
+
+      async function confirmUpgrade() {
+        if (data === null || view.busy) return
+        setView((/** @type {NoticeView} */ previous) => ({ ...previous, confirming: false, busy: true, result: null }))
+        try {
+          const response = await window.fetch(CORE_UPGRADE_URL, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json', accept: 'application/json' },
+            body: JSON.stringify({ expectedLatest: data.latest }),
+          })
+          let payload = null
+          try { payload = await response.json() } catch {}
+          if (!response.ok) {
+            const message = payload !== null && typeof payload === 'object' && typeof payload.message === 'string' && payload.message !== ''
+              ? payload.message
+              : response.status === 409
+                ? translate('notice.stale')
+                : `HTTP ${response.status}`
+            setView((/** @type {NoticeView} */ previous) => ({
+              ...previous, busy: false, result: { ok: false, text: translate('notice.requestFailed', { message }) },
+            }))
+            return
+          }
+          const text = payload !== null && typeof payload === 'object' && typeof payload.text === 'string' && payload.text !== ''
+            ? payload.text
+            : translate('notice.upgradeDone')
+          const ok = !(payload !== null && typeof payload === 'object' && payload.kind === 'error')
+          setView((/** @type {NoticeView} */ previous) => ({ ...previous, busy: false, result: { ok, text } }))
+        } catch (/** @type {any} */ error) {
+          setView((/** @type {NoticeView} */ previous) => ({
+            ...previous,
+            busy: false,
+            result: { ok: false, text: translate('notice.requestFailed', { message: String(error?.message ?? error) }) },
+          }))
+        }
+      }
+
+      const when = formatNoticeTime(data.checkedAt)
+      /** @type {any[]} */
+      const content = [
+        h('div', { className: 'dsh-upd-notice__content', key: 'content' },
+          h('h2', { className: 'dsh-upd-notice__title' }, translate('notice.title')),
+          h('p', { className: 'dsh-upd-notice__body' }, translate('notice.body', { current: data.current, latest: data.latest })),
+          when ? h('p', { className: 'dsh-upd-notice__meta' }, translate('notice.checkedAt', { time: when })) : null),
+      ]
+      /** @type {any[]} */
+      let actions = []
+      if (view.busy) {
+        content.push(h('p', { className: 'dsh-upd-notice__status', role: 'status', key: 'busy' }, translate('notice.busy')))
+      } else if (view.result !== null) {
+        content.push(h('p', {
+          className: `dsh-upd-notice__result ${view.result.ok ? 'dsh-upd-notice__result--ok' : 'dsh-upd-notice__result--error'}`,
+          role: 'status',
+          key: 'result',
+        }, view.result.text))
+        actions = [h('button', { type: 'button', className: 'dsh-upd__btn', onClick: later, key: 'close' }, translate('notice.close'))]
+      } else if (view.confirming) {
+        content.push(h('p', { className: 'dsh-upd-notice__confirm', key: 'confirm' }, translate('notice.confirm')))
+        actions = [
+          h('button', { type: 'button', className: 'dsh-upd__btn', onClick: cancelUpgrade, key: 'cancel' }, translate('notice.cancel')),
+          h('button', { type: 'button', className: 'dsh-upd__btn dsh-upd__btn--primary', onClick: confirmUpgrade, key: 'confirm' }, translate('notice.confirmUpgrade')),
+        ]
+      } else {
+        content.push(h('p', { className: 'dsh-upd-notice__meta', key: 'scope' }, translate('notice.scopeNote')))
+        actions = [
+          h('button', { type: 'button', className: 'dsh-upd__btn', onClick: later, key: 'later' }, translate('notice.later')),
+          h('button', { type: 'button', className: 'dsh-upd__btn dsh-upd__btn--primary', onClick: startUpgrade, key: 'upgrade' }, translate('notice.upgrade')),
+        ]
+      }
+      if (actions.length > 0) content.push(h('div', { className: 'dsh-upd-notice__actions', key: 'actions' }, actions))
+      return h('section', { className: 'dsh-upd-notice', 'aria-label': translate('notice.title') }, content)
     }
 
     // ---------------------------------------------------------------- 宿主 settings 访问
@@ -747,6 +1067,16 @@ moduleLoader.load({
 .dsh-upd__btn--primary{background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-layer-1)}
 .dsh-upd__btn--primary:disabled{background:var(--dsw-alias-bg-module-platform);color:var(--dsw-alias-label-tertiary)}
 .dsh-upd__note{margin:0;font-size:12px;line-height:1.6;color:var(--dsw-alias-label-tertiary)}
+.dsh-upd-notice{position:absolute;top:calc(var(--dsh-frame-chrome-top,0px) + 84px);right:16px;z-index:900;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;width:min(340px,calc(100% - 32px));padding:16px;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);box-shadow:var(--dsw-shadow-lv3);font-size:13px;line-height:20px}
+.dsh-upd-notice__content{display:flex;flex-direction:column;gap:4px}
+.dsh-upd-notice__title{margin:0;font-size:14px;font-weight:500;line-height:22px}
+.dsh-upd-notice__body{margin:0;color:var(--dsw-alias-label-primary)}
+.dsh-upd-notice__meta{margin:0;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px}
+.dsh-upd-notice__confirm,.dsh-upd-notice__status{margin:0;color:var(--dsw-alias-label-secondary)}
+.dsh-upd-notice__result{margin:0;max-height:160px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--dsw-alias-label-secondary)}
+.dsh-upd-notice__result--error{color:var(--dsw-alias-label-error)}
+.dsh-upd-notice__actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+@media (max-width:480px){.dsh-upd-notice{left:12px;right:12px;width:auto}}
 `
 
     /**
@@ -773,13 +1103,22 @@ moduleLoader.load({
         name: 'plugins.bundle.config',
         key: 'dsh-update-plugin',
       }, BundleConfigView))
+
+      ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+        name: 'shell.overlay',
+        id: 'dsh-updater.core-notice',
+        order: 10,
+      }, UpdateNotice))
     }
 
     return {
       inject: ['slots', REMOTE_SERVICE, SETTINGS_SERVICE],
       apply,
       /** 离线测试用的纯函数；DSH 只读取 inject / apply。 */
-      helpers: { buildOps, resetOps, validateField, displayValue, splitItems, joinItems, stateFromDescribe, stateFromView, FIELDS, GROUPS },
+      helpers: {
+        buildOps, resetOps, validateField, displayValue, splitItems, joinItems, stateFromDescribe, stateFromView, FIELDS, GROUPS,
+        initialNoticeView, nextNoticeView, readNoticeSnooze, writeNoticeSnooze, formatNoticeTime, UpdateNotice,
+      },
     }
   },
 })
