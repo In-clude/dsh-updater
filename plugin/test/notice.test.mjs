@@ -96,7 +96,8 @@ try {
     },
   }
 
-  const { apply } = await import('../index.js')
+  const { apply, inject } = await import('../index.js')
+  assert.deepEqual(inject, ['std:timer'], 'DSH 0.4 起 timer 服务键是 std:timer')
   apply(ctx, config)
   assert.equal(routes.length, 2, '应注册通知与核心升级两个路由')
   const noticeRoute = routes.find(route => route.path === '/dsh-updater/notice')

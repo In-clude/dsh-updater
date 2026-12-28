@@ -74,7 +74,7 @@ try {
   z = undefined
 }
 
-export const inject = ['timer']
+export const inject = ['std:timer']
 
 export const Config = z
   ? z.object({

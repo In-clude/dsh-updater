@@ -157,7 +157,7 @@ const plugin = spec.factory((id) => {
 })
 check('客户端插件导出 apply', typeof plugin.apply === 'function')
 check('客户端插件 inject slots', Array.isArray(plugin.inject) && plugin.inject.includes('slots'))
-check('客户端插件 inject remote', Array.isArray(plugin.inject) && plugin.inject.includes('remote') && plugin.inject.includes('remote.settings'), JSON.stringify(plugin.inject))
+check('客户端插件 inject remote', Array.isArray(plugin.inject) && plugin.inject.includes('remote') && plugin.inject.includes('remote:settings'), JSON.stringify(plugin.inject))
 
 const pkg = JSON.parse(readFileSync(join(here, 'package.json'), 'utf8'))
 
@@ -217,7 +217,7 @@ function applyWith(remoteService) {
     remote: remoteService,
     get: (name) => {
       if (name === 'remote') return remoteService
-      if (name === 'remote.settings') return remoteService?.settings
+      if (name === 'remote.settings' || name === 'remote:settings') return remoteService?.settings
       return undefined
     },
     inject: () => {},

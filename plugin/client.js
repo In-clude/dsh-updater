@@ -4,6 +4,7 @@
  *
  * 组合包页面不提供宿主 `form`（一个组合包可能有多行，没有单一表单），所以这里用
  * `ctx.remote.settings` 自己读改：`describe()` 取 `dsh-updater` 条目的值，保存走
+ * （属性访问不变；`inject` 里的关联服务键名在 DSH 0.4 起用 `remote:settings`）
  * `mutate(ns, ops, revision)` → configEditor 写进当前 profile 的 `cordis.patch.yml`，
  * 再经 loader 的 volatile 提交即时生效。字段清单与取值范围要和 `index.js` 的
  * `Config` 保持一致（本文件是宿主直接提供的已构建客户端 bundle，没有构建步骤）。
@@ -705,8 +706,8 @@ moduleLoader.load({
     const NAMESPACE = 'dsh-updater'
     /** 浏览器侧 Remote 根服务的 ctx 键（事件订阅在它上面）。 */
     const REMOTE_SERVICE = 'remote'
-    /** settings 命名空间的远端服务键，由 api-remotes 的 contribution 安装。 */
-    const SETTINGS_SERVICE = 'remote.settings'
+    /** settings 命名空间的远端服务键（DSH 0.4 起关联服务键用冒号），由 api-remotes 的 contribution 安装。 */
+    const SETTINGS_SERVICE = 'remote:settings'
     /** @type {ClientContext | null} */
     let hostContext = null
 
