@@ -536,6 +536,11 @@ Note: after automatic plugin updates, DSH has to restart before they fully take 
 
 ## Changelog
 
+- **Plugin 0.1.10**: rewrote the dedicated README for the npm package page (`plugin/README.md` /
+  `plugin/README.en.md`) — added an icon, badges, a `/update` screenshot, requirements (including the
+  `engines.dsh` requirement of `^0.4.0-rc.1`), command and configuration tables, protection details, and
+  limitations; images and documentation links now use absolute URLs that work on the npm page. Docs only;
+  no behavior changes.
 - **Plugin 0.1.9**: adapt to DSH 0.4 (`0.4.0-rc.1`) — the timer service key moved from
   `timer` to `std:timer`, fixing the Host plugin not activating after the upgrade (which also removed
   the `/update` slash command); the Client's associated service key is migrated to
