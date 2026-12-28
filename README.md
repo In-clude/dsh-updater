@@ -489,6 +489,7 @@ Linux（crontab，每天 12:00）：
 - **插件 0.1.10**：重写 npm 包页的专属 README（`plugin/README.md` / `plugin/README.en.md`）——新增图标、
   徽章、`/update` 界面截图、环境要求（含 `engines.dsh` 的 `^0.4.0-rc.1` 要求）、命令与配置表、
   保护机制和限制说明；图片与文档链接改用可在 npm 页访问的绝对地址。仅文档变更，功能无变化。
+- **1.2.5**：仅版本号跟随发版，引擎行为无变化。
 - **插件 0.1.9**：适配 DSH 0.4（`0.4.0-rc.1`）——Timer 服务键从 `timer` 改为 `std:timer`，
   修复升级后 Host 插件不激活、`/update` 斜杠命令随之缺失的问题；客户端关联服务键同步改为
   `remote:settings`（兼容层仍在，但按升级指南提前迁移）。`engines.dsh` 声明要求
