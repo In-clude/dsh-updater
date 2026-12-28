@@ -89,7 +89,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$script:ScriptVersion = '1.2.3'
+$script:ScriptVersion = '1.2.4'
 $script:DshHome = $null
 $script:Log = New-Object System.Collections.ArrayList
 $script:Results = New-Object System.Collections.ArrayList

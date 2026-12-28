@@ -542,6 +542,7 @@ Note: after automatic plugin updates, DSH has to restart before they fully take 
   `remote:settings` as well (the compatibility layer still accepts the old spelling, but the upgrade
   guide asks plugins to migrate). `engines.dsh` now requires `^0.4.0-rc.1`; users still on DSH 0.3
   should upgrade DSH before upgrading the plugin (or stay on plugin 0.1.8).
+- **1.2.4**: version bump only to follow the release; engine behavior is unchanged.
 - **Plugin 0.1.8**: added an in-page floating notice for new dsh core versions — when a background check finds a newer core, an already-open DSH Web page shows the current → latest version at the top right. "Later" hides it for 24 hours in that browser; "Upgrade core…" calls the existing `/update apply` pipeline and, after a second confirmation, upgrades only the core. Built on the public `shell.overlay` slot and an owner-only same-origin route, with a new `notifyCoreUpdate` switch (on by default). It appears only while a page is open.
 - **Plugin 0.1.7**: fixed `/update --refresh` returning the stale cache when it collided with the
   automatic check already in progress — it now reuses and awaits the same check promise and shows the
